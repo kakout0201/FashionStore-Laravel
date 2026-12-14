@@ -6,6 +6,7 @@ use App\Enums\OrderStatus;
 use App\Exceptions\InvalidOperationException;
 use App\Helpers\CustomerSession;
 use App\Models\Order;
+use App\Services\InvoicePdfService;
 use App\Services\OrderService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -62,7 +63,7 @@ class OrderController extends Controller
 
         try {
             DB::transaction(function () use ($order, $currentStatus, $orderService, $customer) {
-                // Khóa đơn rồi kiểm tra lại trạng thái để tránh hoàn kho 2 lần khi bấm hủy liên tục
+                // Khóa dòng đơn để tránh hoàn kho 2 lần khi bấm hủy liên tục hoặc admin vừa đổi trạng thái.
                 $locked = Order::whereKey($order->OrderID)->lockForUpdate()->first();
                 if ($locked->Status !== $currentStatus) {
                     throw new InvalidOperationException('Trạng thái đơn hàng đã thay đổi. Vui lòng tải lại trang.');
@@ -89,7 +90,16 @@ class OrderController extends Controller
         return redirect($back)->with('Success', 'Hủy đặt hàng thành công, cảm ơn quý khách.');
     }
 
-    /** Hủy từ trang ThongKe thì quay lại đúng trang đó, còn lại về danh sách đơn hàng. */
+    public function invoice(string $id, InvoicePdfService $pdfService)
+    {
+        $order = ctype_digit($id) ? Order::find((int) $id) : null;
+        abort_if($order === null, 404);
+        abort_if((int) $order->CustomerID !== CustomerSession::id(), 403);
+
+        return $pdfService->download($order);
+    }
+
+    /** Chỉ quay lại trang ThongKe nội bộ, tránh open redirect qua Referer. */
     private function backUrl(Request $request): string
     {
         $previous = url()->previous();

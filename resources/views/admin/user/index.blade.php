@@ -3,7 +3,6 @@
 @section('title', 'Người dùng')
 
 @section('content')
-    <!-- Breadcrumb -->
     <div class="breadcrumb">
         <a href="{{ route('admin.dashboard.index') }}">Dashboard</a>
         <span class="breadcrumb-separator">/</span>
@@ -53,7 +52,6 @@
             </div>
         </div>
 
-        <!-- Filters -->
         <div class="card mb-6">
             <div class="card-header">
                 <h3 class="card-title">Tìm kiếm & Lọc</h3>
@@ -87,7 +85,6 @@
             </div>
         </div>
 
-        <!-- Users Table -->
         <div id="userTable">
             @include('admin.user.partials.user-table')
         </div>

@@ -21,6 +21,7 @@ class Order extends LegacyModel
             'PaidAt' => 'datetime',
             'TotalAmount' => 'decimal:2',
             'ShippingFee' => 'decimal:2',
+            'VoucherDiscount' => 'decimal:2',
         ];
     }
 
@@ -39,7 +40,6 @@ class Order extends LegacyModel
         return $this->hasMany(OrderStatusHistory::class, 'OrderID', 'OrderID');
     }
 
-    // Tương đương các thuộc tính [NotMapped] trong Order.partial.cs
     public function statusEnum(): ?OrderStatus
     {
         return OrderStatus::parse($this->Status);

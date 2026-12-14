@@ -8,18 +8,12 @@ use RuntimeException;
 use Symfony\Component\Process\Process;
 
 /**
- * Port từ Areas/Admin/Controllers/BackupController.cs.
- * SQL Server: BACKUP DATABASE / RESTORE DATABASE (.bak)  →  MySQL: mysqldump / mysql (.sql).
  * Mật khẩu truyền qua biến môi trường MYSQL_PWD để không lộ trên dòng lệnh.
  */
 class DatabaseBackupService
 {
     private const FILE_PATTERN = '/^[A-Za-z0-9_\-]+\.sql$/';
 
-    /**
-     * Thư mục người dùng đã chọn trên trang quản trị (chưa kiểm tra tồn tại).
-     * Chưa chọn thì dùng BACKUP_PATH trong .env.
-     */
     public function configuredDirectory(): string
     {
         $chosen = $this->settings()['directory'];
@@ -27,17 +21,11 @@ class DatabaseBackupService
         return is_string($chosen) && trim($chosen) !== '' ? $chosen : (string) config('backup.path');
     }
 
-    /** Thư mục sao lưu, tạo nếu chưa có. */
     public function directory(): string
     {
         return $this->ensureDirectory($this->configuredDirectory());
     }
 
-    /**
-     * Đổi thư mục lưu file sao lưu (áp dụng cho cả sao lưu thủ công và tự động).
-     *
-     * @return string đường dẫn thư mục đã chuẩn hóa
-     */
     public function changeDirectory(string $path): string
     {
         $path = trim($path);
@@ -71,16 +59,13 @@ class DatabaseBackupService
         return (string) $this->connectionConfig()['database'];
     }
 
-    /**
-     * Sao lưu toàn bộ database ra file .sql, trả về đường dẫn file.
-     * $directory = null: lưu vào thư mục sao lưu đã chọn.
-     */
     public function backup(string $suffix = '', ?string $directory = null): string
     {
         $fileName = sprintf('%s_%s%s.sql', $this->databaseName(), now()->format('Ymd_His'), $suffix !== '' ? '_' . $suffix : '');
         $directory = $directory === null ? $this->directory() : $this->ensureDirectory($directory);
         $path = $directory . DIRECTORY_SEPARATOR . $fileName;
 
+        // Ghi qua stdout bằng PHP thay vì --result-file vì mysqldump.exe trên Windows không hỗ trợ đường dẫn có dấu tiếng Việt
         $process = $this->process([
             config('backup.mysqldump'),
             ...$this->connectionArguments(),
@@ -89,26 +74,24 @@ class DatabaseBackupService
             '--triggers',
             '--add-drop-table',
             '--default-character-set=utf8mb4',
-            '--result-file=' . $path,
             $this->databaseName(),
         ]);
 
         $process->run();
 
-        if (! $process->isSuccessful() || ! is_file($path) || filesize($path) === 0) {
+        if (! $process->isSuccessful() || $process->getOutput() === '') {
             @unlink($path);
             throw new RuntimeException('Sao lưu thất bại: ' . $this->errorOutput($process));
+        }
+
+        if (file_put_contents($path, $process->getOutput()) === false || filesize($path) === 0) {
+            @unlink($path);
+            throw new RuntimeException('Sao lưu thất bại: Không ghi được tệp sao lưu.');
         }
 
         return $path;
     }
 
-    /**
-     * Khôi phục database từ file .sql. Nếu database chưa có (bị xóa) thì tạo mới trước.
-     * Nếu database đang có dữ liệu thì tạo một bản sao lưu an toàn để có thể quay lại.
-     *
-     * @return string|null đường dẫn bản sao lưu an toàn; null khi database trống nên không cần
-     */
     public function restore(string $sqlFile): ?string
     {
         $this->assertLooksLikeMysqlDump($sqlFile);
@@ -146,8 +129,7 @@ class DatabaseBackupService
     }
 
     /**
-     * Số bảng trong database; tạo database (rỗng) nếu chưa có.
-     * Kết nối không chọn database nên chạy được cả khi database đã bị xóa.
+     * Kết nối ở mức server (không chọn DB) để chạy được cả khi database chưa tồn tại.
      */
     public function tableCount(): int
     {
@@ -176,7 +158,6 @@ class DatabaseBackupService
             ->values();
     }
 
-    /** Đường dẫn file sao lưu theo tên; null nếu tên không hợp lệ hoặc không tồn tại. */
     public function findBackup(string $fileName): ?string
     {
         if (preg_match(self::FILE_PATTERN, $fileName) !== 1) {
@@ -188,16 +169,10 @@ class DatabaseBackupService
         return is_file($path) ? $path : null;
     }
 
-    /**
-     * Sao lưu ra file tạm để tải về máy người dùng (không lưu lại trong thư mục sao lưu).
-     * Người gọi tự xóa file sau khi gửi.
-     */
     public function backupForDownload(): string
     {
         return $this->backup('', storage_path('app/backup-tmp'));
     }
-
-    // ===== Cài đặt sao lưu tự động =====
 
     /** @return array{enabled: bool, time: string, last_backup_date: ?string, directory: ?string} */
     public function settings(): array
@@ -227,11 +202,6 @@ class DatabaseBackupService
         file_put_contents($file, json_encode($settings, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE), LOCK_EX);
     }
 
-    /**
-     * Chạy mỗi phút bởi scheduler: sao lưu 1 lần/ngày khi tới giờ đã cài (hoặc đã quá giờ mà hôm nay chưa sao lưu).
-     *
-     * @return string|null đường dẫn file nếu có sao lưu
-     */
     public function runScheduledBackup(): ?string
     {
         $settings = $this->settings();

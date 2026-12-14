@@ -26,8 +26,6 @@ class AccountTest extends TestCase
         return Customer::where('UserName', 'nguyenvana')->first();
     }
 
-    // ===== Đăng nhập =====
-
     public function test_login_page(): void
     {
         $this->get('/Account/Login')->assertOk()
@@ -117,14 +115,13 @@ class AccountTest extends TestCase
         $this->assertTrue($cookie->isCleared());
     }
 
-    // ===== Đăng ký =====
-
     public function test_register_creates_customer_with_default_profile(): void
     {
         $this->post('/Account/Register', [
             'UserName' => 'khachmoi',
             'Email' => 'khachmoi@example.com',
             'Password' => 'matkhau1',
+            'Password_confirmation' => 'matkhau1',
         ])->assertRedirect(route('account.login'))
             ->assertSessionHas('Success', 'Đăng ký tài khoản thành công.');
 
@@ -143,10 +140,10 @@ class AccountTest extends TestCase
     {
         $existing = $this->customer();
 
-        $this->post('/Account/Register', ['UserName' => $existing->UserName, 'Email' => 'moi@example.com', 'Password' => '123456'])
+        $this->post('/Account/Register', ['UserName' => $existing->UserName, 'Email' => 'moi@example.com', 'Password' => '123456', 'Password_confirmation' => '123456'])
             ->assertSessionHasErrors(['UserName' => 'Username đã tồn tại']);
 
-        $this->post('/Account/Register', ['UserName' => 'userkhac', 'Email' => strtoupper($existing->Email), 'Password' => '123456'])
+        $this->post('/Account/Register', ['UserName' => 'userkhac', 'Email' => strtoupper($existing->Email), 'Password' => '123456', 'Password_confirmation' => '123456'])
             ->assertSessionHasErrors(['Email' => 'Email đã tồn tại']);
 
         $this->post('/Account/Register', ['UserName' => 'có dấu cách', 'Email' => 'khong-phai-email', 'Password' => '123'])
@@ -155,7 +152,25 @@ class AccountTest extends TestCase
         $this->assertDatabaseMissing('Customers', ['UserName' => 'userkhac']);
     }
 
-    // ===== Thông tin cá nhân =====
+    public function test_register_requires_matching_password_confirmation(): void
+    {
+        $this->get('/Account/Register')->assertOk()
+            ->assertSee('Xác nhận mật khẩu')
+            ->assertSee('name="Password_confirmation"', false);
+
+        $this->post('/Account/Register', ['UserName' => 'khachmoi', 'Email' => 'khachmoi@example.com', 'Password' => 'matkhau1'])
+            ->assertSessionHasErrors(['Password_confirmation' => 'Vui lòng nhập lại mật khẩu.']);
+
+        $this->post('/Account/Register', [
+            'UserName' => 'khachmoi',
+            'Email' => 'khachmoi@example.com',
+            'Password' => 'matkhau1',
+            'Password_confirmation' => 'matkhau2',
+        ])->assertSessionHasErrors(['Password' => 'Mật khẩu xác nhận không khớp.'])
+            ->assertSessionDoesntHaveErrors(['Password_confirmation']);
+
+        $this->assertDatabaseMissing('Customers', ['UserName' => 'khachmoi']);
+    }
 
     public function test_profile_requires_login(): void
     {
@@ -229,8 +244,6 @@ class AccountTest extends TestCase
         $this->assertSame('Trần Thị B', CustomerProfile::find($customer->CustomerID)->FullName);
     }
 
-    // ===== Quên mật khẩu =====
-
     public function test_forgot_password_full_flow(): void
     {
         Mail::fake();
@@ -245,7 +258,6 @@ class AccountTest extends TestCase
         $otp = session('OTP');
         $this->assertMatchesRegularExpression('/^\d{6}$/', $otp);
 
-        // Chưa xác thực OTP thì không được đổi mật khẩu
         $this->postJson('/ForgotPassword/ResetPassword', ['newPassword' => 'moi123456'])
             ->assertJson(['success' => false, 'message' => 'Phiên làm việc hết hạn']);
 
@@ -259,7 +271,6 @@ class AccountTest extends TestCase
         $this->assertTrue(PasswordHasher::verifyPassword('moi123456', $customer->fresh()->PasswordHash));
         $this->assertNull(session('OTP'));
 
-        // Dùng lại phiên cũ để đổi tiếp: bị từ chối
         $this->postJson('/ForgotPassword/ResetPassword', ['newPassword' => 'lanhai123'])->assertJson(['success' => false]);
     }
 

@@ -14,13 +14,6 @@ use Laravel\Socialite\Contracts\User as SocialiteUser;
 use Laravel\Socialite\Facades\Socialite;
 use Throwable;
 
-/**
- * Đăng nhập bằng Google (OAuth 2.0 qua Laravel Socialite).
- *
- * - Đã có tài khoản gắn GoogleID: đăng nhập luôn.
- * - Chưa gắn nhưng trùng Email (đã được Google xác minh): gắn GoogleID vào tài khoản đó rồi đăng nhập.
- * - Chưa có tài khoản: tạo tài khoản Khách hàng mới, không có mật khẩu.
- */
 class GoogleLoginController extends Controller
 {
     public function redirect(): RedirectResponse
@@ -38,7 +31,6 @@ class GoogleLoginController extends Controller
 
     public function callback(CartService $cartService): RedirectResponse
     {
-        // Người dùng bấm "Hủy" trên trang Google
         if (request()->has('error')) {
             return $this->fail('Bạn đã hủy đăng nhập bằng Google.');
         }
@@ -98,7 +90,6 @@ class GoogleLoginController extends Controller
             return $customer;
         }
 
-        // Liên kết với tài khoản đã đăng ký bằng cùng email
         $customer = Customer::where('Email', $email)->first();
 
         if ($customer) {
@@ -122,7 +113,6 @@ class GoogleLoginController extends Controller
                 'RoleID' => Role::CUSTOMER,
             ]);
 
-            // Hồ sơ mặc định giống khi đăng ký thường, thêm họ tên lấy từ Google
             CustomerProfile::create([
                 'ProfileID' => $customer->CustomerID,
                 'FullName' => Str::limit(trim((string) $googleUser->getName()), 100, '') ?: null,
@@ -137,7 +127,6 @@ class GoogleLoginController extends Controller
         });
     }
 
-    /** Tạo UserName từ phần trước @ của email, chỉ gồm chữ không dấu, số và _ . - ; thêm số nếu bị trùng. */
     private function uniqueUserName(string $email): string
     {
         $base = Str::ascii(Str::before($email, '@'));
@@ -162,10 +151,6 @@ class GoogleLoginController extends Controller
         return filter_var($verified, FILTER_VALIDATE_BOOLEAN);
     }
 
-    /**
-     * Khi APP_DEBUG=true thì hiện thêm nguyên nhân để dễ sửa lỗi cấu hình
-     * (sai state do lệch localhost/127.0.0.1, lỗi SSL cURL trên Windows, sai Client Secret...).
-     */
     private function debugDetail(Throwable $e): string
     {
         if (! config('app.debug')) {

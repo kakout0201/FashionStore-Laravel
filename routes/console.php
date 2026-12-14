@@ -9,21 +9,16 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-// Sao lưu thủ công: php artisan backup:run
 Artisan::command('backup:run', function (DatabaseBackupService $backups) {
     $this->info('Đã sao lưu: ' . $backups->backup());
 })->purpose('Sao lưu database ra file .sql');
 
-// Sao lưu tự động theo giờ cài trên trang Admin > Sao lưu & Khôi phục
 Artisan::command('backup:auto', function (DatabaseBackupService $backups) {
     $path = $backups->runScheduledBackup();
     $this->line($path ? "Đã sao lưu tự động: {$path}" : 'Chưa tới giờ sao lưu hoặc hôm nay đã sao lưu.');
 })->purpose('Sao lưu tự động 1 lần/ngày theo cài đặt');
 
-// Khôi phục khi không vào được trang Admin (ví dụ database bị xóa):
-//   php artisan backup:restore                    → chọn từ danh sách trong thư mục sao lưu
-//   php artisan backup:restore D:\Backups\x.sql   → khôi phục từ file bất kỳ
-// Database chưa có sẽ được tạo tự động.
+// Khôi phục qua CLI khi không vào được trang Admin.
 Artisan::command('backup:restore {file? : Tên file trong thư mục sao lưu hoặc đường dẫn đầy đủ tới file .sql} {--force : Không hỏi xác nhận}', function (DatabaseBackupService $backups) {
     $file = $this->argument('file');
 

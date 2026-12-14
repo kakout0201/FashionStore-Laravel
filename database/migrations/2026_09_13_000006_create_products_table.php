@@ -9,7 +9,6 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Sản phẩm chính: chỉ lưu thông tin chung, màu/size/tồn kho nằm ở ProductVariants
         Schema::create('Products', function (Blueprint $table) {
             $table->increments('ProductID');
             $table->string('ProductName', 200);

@@ -8,7 +8,6 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Nhóm danh mục (VD: Thời trang nam, Thời trang nữ)
         Schema::create('CategoryGroups', function (Blueprint $table) {
             $table->increments('GroupID');
             $table->string('GroupName', 100)->unique();

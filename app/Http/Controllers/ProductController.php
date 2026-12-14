@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\CustomerSession;
 use App\Models\Category;
 use App\Models\CategoryGroup;
 use App\Models\Product;
@@ -13,7 +14,7 @@ class ProductController extends Controller
 
     public function index(Request $request)
     {
-        // ASP.NET bind tham số không phân biệt hoa thường (catID / catId)
+        // Hỗ trợ tham số URL không phân biệt hoa thường (catID / catId) từ URL cũ
         $query = array_change_key_case($request->query(), CASE_LOWER);
 
         $catId = $this->intOrNull($query['catid'] ?? null);
@@ -22,7 +23,10 @@ class ProductController extends Controller
         $sort = (int) ($query['sort'] ?? 0);
         $price = (int) ($query['price'] ?? 0);
 
-        $products = Product::with('productImages')->where('IsActive', true);
+        $products = Product::with(['productImages', 'category'])
+            ->withAvg('reviews', 'Rating')
+            ->withCount('reviews')
+            ->where('IsActive', true);
         $categoryName = null;
 
         if ($catId !== null) {
@@ -30,6 +34,7 @@ class ProductController extends Controller
             $categoryName = Category::find($catId)?->CategoryName;
         }
 
+        // Escape ký tự đại diện LIKE (%, _, \) để tìm đúng chuỗi khách nhập
         if ($kw !== '') {
             $products->where('ProductName', 'like', '%' . addcslashes($kw, '%_\\') . '%');
         }
@@ -49,13 +54,14 @@ class ProductController extends Controller
             4 => $products->orderByDesc('BasePrice'),
             default => null,
         };
+        // Sắp xếp phụ theo ProductID để thứ tự phân trang ổn định khi trùng tên/giá
         $products->orderBy('ProductID');
 
+        // Clone builder để câu count() không bị dính skip/take của trang hiện tại
         $totalProducts = (clone $products)->count();
         $totalPages = (int) ceil($totalProducts / self::PAGE_SIZE);
         $productsOnPage = $products->skip(($page - 1) * self::PAGE_SIZE)->take(self::PAGE_SIZE)->get();
 
-        // Giữ bộ lọc hiện tại khi chuyển trang / đổi khoảng giá
         $filters = array_filter(
             ['catID' => $catId, 'kw' => $kw, 'sort' => $sort, 'price' => $price],
             fn ($v) => $v !== null && $v !== '' && $v !== 0
@@ -85,12 +91,15 @@ class ProductController extends Controller
                 'category.categoryGroup',
                 'productVariants.color',
                 'productVariants.size',
-            ])->find($id)
+                'reviews' => fn ($q) => $q->with('customer:CustomerID,UserName')->orderByDesc('CreatedAt'),
+            ])->withAvg('reviews', 'Rating')->withCount('reviews')->find($id)
             : null;
 
         abort_if($product === null, 404);
 
-        $relatedProducts = Product::with('productImages')
+        $relatedProducts = Product::with(['productImages', 'category'])
+            ->withAvg('reviews', 'Rating')
+            ->withCount('reviews')
             ->where('ProductID', '!=', $product->ProductID)
             ->where('CategoryID', $product->CategoryID)
             ->orderBy('ProductID')
@@ -98,8 +107,11 @@ class ProductController extends Controller
 
         $colors = $product->productVariants->pluck('color')->filter()->unique('ColorID')->sortBy('ColorID');
         $sizes = $product->productVariants->pluck('size')->filter()->unique('SizeID')->sortBy('SizeID');
+        $customerId = CustomerSession::id();
+        $canReview = ReviewController::customerHasPurchased($customerId, $product->ProductID);
+        $myReview = $customerId ? $product->reviews->firstWhere('CustomerID', $customerId) : null;
 
-        return view('product.details', compact('product', 'relatedProducts', 'colors', 'sizes'));
+        return view('product.details', compact('product', 'relatedProducts', 'colors', 'sizes', 'canReview', 'myReview'));
     }
 
     private function intOrNull(mixed $value): ?int

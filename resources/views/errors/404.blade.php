@@ -1,4 +1,3 @@
-{{-- Port từ Views/Shared/NotFound.cshtml (Laravel tự dùng view này cho lỗi 404) --}}
 <!DOCTYPE html>
 <html lang="vi">
 

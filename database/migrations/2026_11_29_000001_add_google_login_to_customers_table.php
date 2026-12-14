@@ -8,7 +8,6 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Đăng nhập bằng Google: lưu mã tài khoản Google (sub) và ảnh đại diện.
         // Tài khoản tạo từ Google không có mật khẩu nên PasswordHash được phép null.
         Schema::table('Customers', function (Blueprint $table) {
             $table->string('GoogleID', 255)->nullable()->unique('UQ_Customers_GoogleID')->after('Email');

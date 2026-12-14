@@ -8,7 +8,6 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Mỗi sản phẩm + màu + size = 1 biến thể có SKU và tồn kho riêng
         Schema::create('ProductVariants', function (Blueprint $table) {
             $table->increments('VariantID');
             $table->unsignedInteger('ProductID');

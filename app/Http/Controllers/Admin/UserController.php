@@ -8,7 +8,6 @@ use App\Models\Customer;
 use App\Models\Role;
 use Illuminate\Http\Request;
 
-/** Chỉ Admin (RoleID 1) dùng được, xem middleware admin.only trong routes/web.php. */
 class UserController extends Controller
 {
     /** Vai trò hệ thống: code phân quyền phụ thuộc vào các ID này nên không cho xóa. */
@@ -23,7 +22,6 @@ class UserController extends Controller
         ]);
     }
 
-    /** Bảng người dùng (partial) cho bộ lọc AJAX. Thay cho stored procedure sp_getAllUser. */
     public function getAllUser(Request $request)
     {
         return view('admin.user.partials.user-table', [

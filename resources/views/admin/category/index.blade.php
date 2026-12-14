@@ -25,7 +25,6 @@
             </a>
         </div>
 
-        <!-- Search -->
         <div class="card mb-6">
             <div class="card-content">
                 <form method="get" action="{{ route('admin.category.index') }}" class="d-flex gap-2" id="searchCategoryForm">
@@ -37,14 +36,12 @@
             </div>
         </div>
 
-        <!-- Categories Grid -->
         {{-- Danh sách được dựng bằng JavaScript từ GET /api/admin/categories (category-admin.js) --}}
         <div class="grid grid-cols-3" id="categoryGrid">
             <p class="text-muted">Đang tải danh mục...</p>
         </div>
     </div>
 
-    {{-- Thêm danh mục --}}
     <div id="addCategoryModal" class="modal">
         <div class="modal-content">
             <div class="modal-header">
@@ -80,7 +77,6 @@
         </div>
     </div>
 
-    {{-- Sửa danh mục --}}
     <div id="editCategoryModal" class="modal">
         <div class="modal-content">
             <div class="modal-header">

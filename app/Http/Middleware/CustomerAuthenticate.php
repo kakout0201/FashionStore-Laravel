@@ -7,7 +7,6 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Thay cho [CustomAuthorize]: chưa đăng nhập thì chuyển về /Account/Login. */
 class CustomerAuthenticate
 {
     public function handle(Request $request, Closure $next): Response

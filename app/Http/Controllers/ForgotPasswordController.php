@@ -9,12 +9,6 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Throwable;
 
-/**
- * Quên mật khẩu qua OTP gửi email. So với bản gốc có bổ sung:
- * - Phải xác thực OTP thành công mới được đặt lại mật khẩu (bản gốc bỏ qua bước này được)
- * - Nhập sai OTP quá 5 lần thì OTP bị hủy
- * - Giới hạn gửi OTP 3 lần / 10 phút cho mỗi email và IP
- */
 class ForgotPasswordController extends Controller
 {
     private const OTP_TTL_MINUTES = 5;

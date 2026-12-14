@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\Role;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
@@ -16,10 +17,15 @@ use Illuminate\Support\Facades\DB;
 class DashboardController extends Controller
 {
     private const COMPLETED = 'Completed';
+    public const LOW_STOCK_THRESHOLD = 5;
 
     public function index(Request $request)
     {
         [$start, $end] = $this->dateRange($request, 7);
+
+        $lowStockQuery = ProductVariant::with(['product:ProductID,ProductName', 'color:ColorID,ColorName', 'size:SizeID,SizeName'])
+            ->whereHas('product', fn ($q) => $q->where('IsActive', true))
+            ->where('Stock', '<=', self::LOW_STOCK_THRESHOLD);
 
         return view('admin.dashboard.index', [
             'fromDate' => $start->toDateString(),
@@ -29,6 +35,9 @@ class DashboardController extends Controller
             'totalCustomers' => Customer::where('RoleID', Role::CUSTOMER)->count(),
             'totalProducts' => Product::count(),
             'pendingOrders' => Order::where('Status', OrderStatus::Pending->value)->count(),
+            'lowStockCount' => (clone $lowStockQuery)->count(),
+            'lowStockVariants' => $lowStockQuery->orderBy('Stock')->orderBy('VariantID')->limit(10)->get(),
+            'lowStockThreshold' => self::LOW_STOCK_THRESHOLD,
         ]);
     }
 
@@ -92,9 +101,6 @@ class DashboardController extends Controller
         ]);
     }
 
-    // ================= API cho biểu đồ và bảng (JSON, giữ tên thuộc tính như bản gốc) =================
-
-    /** Top 5 sản phẩm bán chạy kèm % trên tổng số lượng bán ra (toàn thời gian). */
     public function getTopProductsReport()
     {
         $totalQty = (int) $this->completedDetails()->sum('od.Quantity') ?: 1;
@@ -115,7 +121,6 @@ class DashboardController extends Controller
         return response()->json($data);
     }
 
-    /** Biểu đồ đường: tổng số lượng bán ra theo ngày. */
     public function getTotalQtyTrend(Request $request)
     {
         [$start, $end] = $this->dateRange($request, 30);
@@ -129,7 +134,6 @@ class DashboardController extends Controller
         return response()->json($data);
     }
 
-    /** Top 10 khách hàng chi tiêu nhiều nhất (đơn hoàn thành). */
     public function getTop10SpendingCustomers()
     {
         $data = DB::table('Orders as o')
@@ -144,7 +148,6 @@ class DashboardController extends Controller
         return response()->json($data);
     }
 
-    /** Tỷ lệ khách quay lại: phân nhóm khách hàng theo số đơn và số đơn hoàn thành. */
     public function getCustomerRetention()
     {
         $stats = Customer::where('RoleID', Role::CUSTOMER)
@@ -171,7 +174,6 @@ class DashboardController extends Controller
         return $this->revenueByDay($request);
     }
 
-    /** Biểu đồ cột chồng: số lượng bán theo ngày, mỗi sản phẩm một dataset. */
     public function getProductBreakdown(Request $request)
     {
         [$start, $end] = $this->dateRange($request, 30);
@@ -194,7 +196,6 @@ class DashboardController extends Controller
         ]);
     }
 
-    /** Bảng tất cả sản phẩm: số lượng bán trong khoảng ngày, % và tồn kho hiện tại. */
     public function getAllProductsReport(Request $request)
     {
         [$start, $end] = $this->dateRange($request, 30);
@@ -252,7 +253,6 @@ class DashboardController extends Controller
         return response()->json($data);
     }
 
-    /** Số đơn theo ngày, tách theo từng trạng thái. */
     public function ordersByDay(Request $request)
     {
         [$start, $end] = $this->dateRange($request, 30);
@@ -310,7 +310,6 @@ class DashboardController extends Controller
         return response()->json($data);
     }
 
-    /** Chi tiết của các đơn đã hoàn thành, lọc theo ngày đặt nếu có. */
     private function completedDetails(?CarbonImmutable $start = null, ?CarbonImmutable $end = null): Builder
     {
         return DB::table('OrderDetails as od')
@@ -319,12 +318,7 @@ class DashboardController extends Controller
             ->when($start && $end, fn ($q) => $q->whereBetween('o.OrderDate', [$start, $end]));
     }
 
-    /**
-     * Khoảng ngày từ query fromDate / toDate (yyyy-mm-dd), mặc định $defaultDays ngày gần nhất.
-     * Ngày kết thúc lấy tới 23:59:59. Ngày không hợp lệ thì dùng mặc định, đảo lại nếu từ ngày > đến ngày.
-     *
-     * @return array{0: CarbonImmutable, 1: CarbonImmutable}
-     */
+    /** @return array{0: CarbonImmutable, 1: CarbonImmutable} */
     private function dateRange(Request $request, int $defaultDays): array
     {
         $parse = function (mixed $value): ?CarbonImmutable {

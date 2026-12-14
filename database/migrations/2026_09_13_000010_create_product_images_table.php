@@ -12,7 +12,7 @@ return new class extends Migration
             $table->increments('ImageID');
             $table->unsignedInteger('ProductID');
             $table->string('ImageUrl', 500);
-            $table->boolean('IsPrimary')->nullable()->default(false); // Ảnh chính làm thumbnail
+            $table->boolean('IsPrimary')->nullable()->default(false);
 
             $table->foreign('ProductID')->references('ProductID')->on('Products')->cascadeOnDelete();
         });

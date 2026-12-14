@@ -8,11 +8,7 @@ use Illuminate\Support\Facades\DB;
 
 class DatabaseSeeder extends Seeder
 {
-    /**
-     * Mật khẩu mặc định cho toàn bộ tài khoản mẫu.
-     * Hash trong file SQL gốc là chuỗi hex giả (không phải base64 hợp lệ)
-     * nên được hash lại bằng PasswordHasher để đăng nhập được.
-     */
+    // Hash trong file SQL gốc là hex giả nên cần hash lại bằng PasswordHasher để đăng nhập được.
     private const DEFAULT_PASSWORD = '123456';
 
     public function run(): void
@@ -23,7 +19,6 @@ class DatabaseSeeder extends Seeder
             ['RoleID' => 3, 'RoleName' => 'Khách hàng'],
         ]);
 
-        // Dữ liệu mẫu chuyển từ FashionStore.sql
         DB::unprepared(file_get_contents(database_path('seeders/sql/fashionstore_data.sql')));
 
         DB::table('Customers')->update(['RoleID' => 3]);
@@ -41,8 +36,6 @@ class DatabaseSeeder extends Seeder
         ]);
         DB::table('CustomerProfile')->insert(['ProfileID' => $adminId, 'FullName' => 'Quản trị viên']);
 
-        // Các lệnh UPDATE cuối file SQL gốc, viết lại theo cú pháp MySQL.
-        // Bỏ lệnh gán mọi ảnh về 'post-item2.jpg': mỗi sản phẩm đã có ảnh riêng product_001..060.jpg
         DB::statement('
             UPDATE Orders SET TotalAmount = IFNULL((
                 SELECT SUM(d.Quantity * d.Price * (1 - d.DiscountPercent / 100.0))
@@ -51,7 +44,6 @@ class DatabaseSeeder extends Seeder
             ), 0)
         ');
 
-        // Quy định mã SKU: P{4 số mã sản phẩm}-{2 số mã màu}{2 số mã size}
         DB::statement("
             UPDATE ProductVariants
             SET SKU = CONCAT('P', LPAD(ProductID, 4, '0'), '-', LPAD(ColorID, 2, '0'), LPAD(SizeID, 2, '0'))

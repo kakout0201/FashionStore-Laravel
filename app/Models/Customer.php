@@ -13,7 +13,6 @@ class Customer extends LegacyModel
 
     protected $hidden = ['PasswordHash', 'GoogleID'];
 
-    /** Tài khoản tạo bằng Google và chưa đặt mật khẩu. */
     public function hasPassword(): bool
     {
         return filled($this->PasswordHash);
@@ -48,7 +47,6 @@ class Customer extends LegacyModel
         return $this->hasMany(Cart::class, 'CustomerID', 'CustomerID');
     }
 
-    /** RoleID 1 (Admin) hoặc 2 (Nhân viên) được vào trang quản lý. */
     public function isAdmin(): bool
     {
         return in_array($this->RoleID, [Role::ADMIN, Role::STAFF], true);

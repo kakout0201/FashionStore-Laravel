@@ -1,4 +1,3 @@
-{{-- Port từ Areas/Admin/Views/Shared/Partial/_Pagination.cshtml, dùng với LengthAwarePaginator --}}
 @if ($paginator->lastPage() > 1)
     <div class="pagination">
         @if ($paginator->currentPage() > 1)

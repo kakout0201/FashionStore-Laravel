@@ -4,9 +4,6 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Thông tin thanh toán (giả lập): trạng thái, thời điểm thanh toán và mã giao dịch.
- */
 return new class extends Migration
 {
     public function up(): void

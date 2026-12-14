@@ -1,4 +1,3 @@
-{{-- Bộ lọc ngày dùng chung cho các trang báo cáo --}}
 <form method="get" class="row g-2 mb-4">
     <div class="col-md-3">
         <input type="date" name="fromDate" value="{{ $fromDate }}" class="form-control" aria-label="Từ ngày">

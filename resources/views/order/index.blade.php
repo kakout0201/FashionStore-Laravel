@@ -22,7 +22,6 @@
         <div class="container">
 
             @if (! $hasAnyOrder)
-                <!-- Empty State -->
                 <div class="text-center py-5">
                     <i class="bi bi-bag-x" style="font-size: 5rem; color: #ccc;"></i>
                     <h4 class="mt-3 text-muted">Không có đơn hàng nào</h4>
@@ -32,13 +31,11 @@
                     </a>
                 </div>
             @else
-                <!-- Page Title -->
                 <div class="mb-4">
                     <h1 class="display-6 mb-2">Đơn hàng của tôi</h1>
                     <p class="text-muted fs-5">Quản lý và theo dõi tất cả đơn hàng của bạn</p>
                 </div>
 
-                <!-- Filter Tabs -->
                 <div class="mb-4">
                     <ul class="nav nav-pills">
                         @foreach ($tabs as $value => [$label, $icon])
@@ -59,7 +56,6 @@
                     </div>
                 @endif
 
-                <!-- Orders Accordion -->
                 <div class="accordion" id="ordersAccordion">
                     @foreach ($orders as $order)
                         @php
@@ -106,7 +102,6 @@
                                  aria-labelledby="heading-{{ $order->OrderID }}"
                                  data-bs-parent="#ordersAccordion">
                                 <div class="accordion-body">
-                                    <!-- Order Info -->
                                     <div class="row mb-4">
                                         <div class="col-md-6">
                                             <div class="card bg-light border-0">
@@ -128,16 +123,25 @@
                                                         Thanh toán
                                                     </h6>
                                                     <p class="mb-1">{{ \App\Enums\PaymentMethod::labelOf($order->PaymentMethod) }}</p>
-                                                    <span class="badge bg-{{ $order->paymentStatusEnum()->color() }}">{{ $order->paymentStatusEnum()->label() }}</span>
+                                                    @php
+                                                        $payBadge = $order->isPaid()
+                                                            ? 'bg-success text-white'
+                                                            : 'bg-warning text-dark';
+                                                    @endphp
+                                                    <span class="badge {{ $payBadge }} px-2 py-1">{{ $order->paymentStatusEnum()->label() }}</span>
                                                     @if ($order->TransactionCode)
-                                                        <p class="mb-0 mt-1 small text-muted">Mã giao dịch: {{ $order->TransactionCode }}</p>
+                                                        <p class="mb-0 mt-1 small text-muted">Mã giao dịch: <code>{{ $order->TransactionCode }}</code></p>
+                                                    @endif
+                                                    @if ($order->VoucherCode)
+                                                        <p class="mb-0 mt-1 small text-success">
+                                                            <i class="bi bi-tag-fill me-1"></i>Voucher <strong>{{ $order->VoucherCode }}</strong> (-{{ vnd($order->VoucherDiscount) }})
+                                                        </p>
                                                     @endif
                                                 </div>
                                             </div>
                                         </div>
                                     </div>
 
-                                    <!-- Order Items -->
                                     <h6 class=" mb-3">
                                         <i class="bi bi-bag-check text-primary me-2"></i>
                                         Chi tiết sản phẩm
@@ -154,6 +158,7 @@
                                             </thead>
                                             <tbody>
                                             @foreach ($order->orderDetails as $detail)
+                                                {{-- Dùng giá đã lưu lúc đặt, không dùng giá hiện tại của sản phẩm. --}}
                                                 @php
                                                     $variant = $detail->productVariant;
                                                     $product = $variant?->product;
@@ -216,8 +221,8 @@
                                         </table>
                                     </div>
 
-                                    <!-- Action Buttons -->
                                     <div class="d-flex gap-2 mt-4">
+                                        {{-- Chỉ hiện nút hủy khi đơn còn Chờ xác nhận / Đang xử lý; server vẫn kiểm tra lại khi nhận request --}}
                                         @if ($status?->customerCanCancel())
                                             <form action="{{ route('order.cancel', $order->OrderID) }}" method="post" class="d-inline"
                                                   onsubmit="return confirm('Bạn có chắc muốn hủy đơn hàng này?');">
@@ -229,6 +234,9 @@
                                         @endif
                                         <a href="{{ route('thongke.details', $order->OrderID) }}" class="btn btn-outline-secondary">
                                             <i class="bi bi-receipt me-2"></i>Xem hóa đơn
+                                        </a>
+                                        <a href="{{ route('order.invoice', $order->OrderID) }}" class="btn btn-outline-dark">
+                                            <i class="bi bi-file-earmark-pdf me-2"></i>Tải PDF
                                         </a>
                                         <a href="#" class="btn btn-outline-primary ms-auto" onclick="window.print(); return false;">
                                             <i class="bi bi-printer me-2"></i>In hóa đơn

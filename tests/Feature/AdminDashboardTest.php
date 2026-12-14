@@ -44,8 +44,6 @@ class AdminDashboardTest extends TestCase
         ]);
     }
 
-    // ===== Phân quyền =====
-
     public function test_admin_area_requires_admin_or_staff(): void
     {
         $this->get('/Admin/Dashboard/Index')->assertRedirect(route('account.login'));
@@ -79,8 +77,6 @@ class AdminDashboardTest extends TestCase
         $this->asAdmin()->get('/admin')->assertRedirect(url('/Admin/Dashboard/Index'));
     }
 
-    // ===== Dashboard =====
-
     public function test_dashboard_index_shows_statistics(): void
     {
         $from = now()->subDays(7)->startOfDay();
@@ -105,7 +101,6 @@ class AdminDashboardTest extends TestCase
         $this->assertSame(Order::count(), $response->viewData('totalOrders'));
         $this->assertEquals((float) Order::where('Status', 'Completed')->sum('TotalAmount'), $response->viewData('totalRevenue'));
 
-        // Đảo ngày khi từ ngày > đến ngày
         $swapped = $this->asAdmin()->get('/Admin/Dashboard/Index?fromDate=2030-12-31&toDate=2020-01-01');
         $this->assertSame('2020-01-01', $swapped->viewData('fromDate'));
 
@@ -182,8 +177,6 @@ class AdminDashboardTest extends TestCase
         $this->getJson(route('admin.dashboard.revenue-by-day'))->assertUnauthorized();
     }
 
-    // ===== Danh mục =====
-
     public function test_category_index_renders_shell_page(): void
     {
         // Dữ liệu danh mục được tải qua REST API (xem tests/Feature/Api/CategoryApiTest.php)
@@ -194,8 +187,6 @@ class AdminDashboardTest extends TestCase
 
         $this->asAdmin()->post('/Admin/Category/Create', ['CategoryName' => 'X', 'GroupID' => 1])->assertStatus(405);
     }
-
-    // ===== Người dùng =====
 
     public function test_user_index_and_filters(): void
     {
@@ -220,7 +211,6 @@ class AdminDashboardTest extends TestCase
         $user = Customer::where('UserName', 'nguyenvana')->first();
         $page = $this->asAdmin()->get('/Admin/User/Index')->assertOk();
 
-        // Ô chọn vai trò hiện sẵn, đủ 3 vai trò, đang chọn đúng vai trò hiện tại
         $page->assertSee(route('admin.user.change-role'), false)
             ->assertSee('<option value="' . Role::CUSTOMER . '" selected>Khách hàng</option>', false)
             ->assertSee('>Nhân viên</option>', false)
@@ -228,7 +218,6 @@ class AdminDashboardTest extends TestCase
             ->assertSee(route('admin.user.update-state'), false)
             ->assertSee('Khoá</button>', false);
 
-        // Đổi vai trò bằng form thường (không dùng JavaScript)
         $this->asAdmin()->post('/Admin/User/ChangeRole', ['CustomerID' => $user->CustomerID, 'RoleID' => Role::STAFF])
             ->assertSessionHas('Success', 'Đổi vai trò thành công');
         $this->assertSame(Role::STAFF, $user->fresh()->RoleID);
@@ -236,7 +225,6 @@ class AdminDashboardTest extends TestCase
         $this->asAdmin()->get('/Admin/User/Index')
             ->assertSee('<option value="' . Role::STAFF . '" selected>Nhân viên</option>', false);
 
-        // Tài khoản đang đăng nhập không có ô đổi vai trò và nút khoá
         $this->asAdmin()->get('/Admin/User/getAllUser?keyword=admin')->assertOk()
             ->assertSee('Không thể tự đổi vai trò')
             ->assertSee('Hoạt động (bạn)');
@@ -261,7 +249,6 @@ class AdminDashboardTest extends TestCase
         $this->asAdmin()->post('/Admin/User/ChangeRole', ['CustomerID' => $user->CustomerID, 'RoleID' => 999])
             ->assertSessionHas('Error');
 
-        // Không tự khoá / tự hạ quyền chính mình
         $this->asAdmin()->post('/Admin/User/UpdateState', ['CustomerID' => $this->admin->CustomerID])
             ->assertSessionHas('Error', 'Bạn không thể khoá tài khoản của chính mình.');
         $this->asAdmin()->post('/Admin/User/ChangeRole', ['CustomerID' => $this->admin->CustomerID, 'RoleID' => Role::CUSTOMER])
@@ -269,7 +256,6 @@ class AdminDashboardTest extends TestCase
         $this->assertTrue($this->admin->fresh()->IsActive);
         $this->assertSame(Role::ADMIN, $this->admin->fresh()->RoleID);
 
-        // GET không còn đổi được trạng thái (bản gốc dùng link GET)
         $this->asAdmin()->get('/Admin/User/UpdateState?CustomerID=' . $user->CustomerID)->assertNotFound();
         $this->assertTrue($user->fresh()->IsActive);
     }

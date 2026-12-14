@@ -7,22 +7,24 @@ use App\Enums\ShippingMethod;
 use App\Rules\ValidFullName;
 use App\Rules\VietnamesePhone;
 
-/**
- * Port từ Services/CheckoutValidationService.cs.
- *
- * $checkout tương đương CheckoutViewModel:
- * [
- *   'CustomerProfile' => ['FullName', 'PhoneNumber', 'Address', 'District', 'City'],
- *   'PaymentMethod', 'ShippingMethod', 'ShippingFee', 'SubTotal', 'TotalDiscount', 'GrandTotal',
- * ]
- */
 class CheckoutValidationService
 {
+    /**
+     * @param array{
+     *     CustomerProfile?: array{FullName?: ?string, PhoneNumber?: ?string, Address?: ?string, District?: ?string, City?: ?string},
+     *     PaymentMethod?: ?string,
+     *     ShippingMethod?: ?string,
+     *     ShippingFee?: float|int|string,
+     *     SubTotal?: float|int|string,
+     *     TotalDiscount?: float|int|string,
+     *     GrandTotal?: float|int|string,
+     * } $checkout
+     * @param iterable<mixed> $cartItems
+     */
     public function validateCheckout(array $checkout, iterable $cartItems): CheckoutValidationResult
     {
         $result = new CheckoutValidationResult();
 
-        // 1. Thông tin người nhận
         $profile = $checkout['CustomerProfile'] ?? null;
         if (! is_array($profile)) {
             $result->addError('Thông tin người nhận không được để trống.');
@@ -34,12 +36,10 @@ class CheckoutValidationService
         $this->validatePhoneNumber($profile['PhoneNumber'] ?? null, $result);
         $this->validateShippingAddress($profile, $result);
 
-        // 2-4. Giao hàng, phí vận chuyển, thanh toán
         $this->validateShippingMethod($checkout['ShippingMethod'] ?? null, $result);
         $this->validateShippingFee((float) ($checkout['ShippingFee'] ?? 0), $result);
         $this->validatePaymentMethod($checkout['PaymentMethod'] ?? null, $result);
 
-        // 5. Đơn hàng (sản phẩm, tổng tiền)
         $this->validateOrder($cartItems, $checkout, $result);
 
         return $result;
@@ -85,7 +85,6 @@ class CheckoutValidationService
         }
     }
 
-    /** Phải có ít nhất 1 trong: Address, District, City. */
     private function validateShippingAddress(array $profile, CheckoutValidationResult $result): void
     {
         $hasAny = collect(['Address', 'District', 'City'])
@@ -96,7 +95,6 @@ class CheckoutValidationService
         }
     }
 
-    /** Hiện tại chỉ chấp nhận "Standard". */
     private function validateShippingMethod(?string $shippingMethod, CheckoutValidationResult $result): void
     {
         if (trim((string) $shippingMethod) === '') {
@@ -117,7 +115,6 @@ class CheckoutValidationService
         }
     }
 
-    /** Hiện tại chỉ cho phép "COD". */
     private function validatePaymentMethod(?string $paymentMethod, CheckoutValidationResult $result): void
     {
         if (trim((string) $paymentMethod) === '') {
@@ -131,7 +128,10 @@ class CheckoutValidationService
         }
     }
 
-    /** Đơn phải có sản phẩm và GrandTotal = SubTotal - TotalDiscount + ShippingFee. */
+    /**
+     * @param iterable<mixed> $cartItems
+     * @param array<string, mixed> $checkout
+     */
     private function validateOrder(iterable $cartItems, array $checkout, CheckoutValidationResult $result): void
     {
         if (collect($cartItems)->isEmpty()) {

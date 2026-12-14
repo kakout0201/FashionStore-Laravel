@@ -29,7 +29,6 @@ class GoogleLoginTest extends TestCase
         ]);
     }
 
-    /** Giả lập Google trả về một người dùng (không gọi mạng thật). */
     private function mockGoogleUser(string $id, string $email, string $name = 'Nguyễn Văn Google', bool $verified = true): void
     {
         $user = (new GoogleUser())->setRaw(['sub' => $id, 'email' => $email, 'email_verified' => $verified])->map([
@@ -90,7 +89,6 @@ class GoogleLoginTest extends TestCase
         $this->assertSame('Nguyễn Văn Google', CustomerProfile::find($customer->CustomerID)->FullName);
         $this->assertSame($customer->CustomerID, session('CustomerID'));
 
-        // Lần sau đăng nhập lại không tạo thêm tài khoản
         $this->get('/Account/Logout');
         $this->get('/Account/GoogleCallback?code=abc&state=xyz')->assertRedirect(route('product.index'));
         $this->assertSame(1, Customer::where('Email', 'nguoi.moi@gmail.com')->count());
@@ -109,7 +107,6 @@ class GoogleLoginTest extends TestCase
 
         $this->assertSame($countBefore, Customer::count());
         $this->assertSame('555', $existing->fresh()->GoogleID);
-        // Vẫn đăng nhập được bằng mật khẩu cũ
         $this->assertNotNull($existing->fresh()->PasswordHash);
     }
 

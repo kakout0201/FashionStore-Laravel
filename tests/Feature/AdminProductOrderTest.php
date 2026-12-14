@@ -64,8 +64,6 @@ class AdminProductOrderTest extends TestCase
         ], $overrides);
     }
 
-    // ===== Sản phẩm =====
-
     public function test_product_index_filters_and_pagination(): void
     {
         $page1 = $this->asAdmin()->get('/Admin/Product/Index')->assertOk()->assertSee('Quản lý Sản phẩm');
@@ -116,7 +114,6 @@ class AdminProductOrderTest extends TestCase
             $this->assertFileExists($this->imageDir . '/' . $image->ImageUrl);
         }
 
-        // Sản phẩm mới hiện ở trang khách hàng
         $this->get('/Product/Details/' . $product->ProductID)->assertOk()->assertSee('Áo Polo Thử Nghiệm');
     }
 
@@ -259,12 +256,10 @@ class AdminProductOrderTest extends TestCase
 
     public function test_delete_product_rules(): void
     {
-        // Sản phẩm đã có trong đơn hàng: không xóa
         $ordered = ProductVariant::whereHas('orderDetails')->first()->ProductID;
         $this->asAdmin()->post('/Admin/Product/Delete', ['id' => $ordered])->assertSessionHas('Error');
         $this->assertNotNull(Product::find($ordered));
 
-        // Sản phẩm mới chưa bán: xóa được, kèm biến thể, ảnh, dòng giỏ hàng
         $this->asAdmin()->post('/Admin/Product/Create', $this->productPayload());
         $product = Product::with('productVariants', 'productImages')->where('ProductName', 'Áo Polo Thử Nghiệm')->first();
         $cart = Cart::create(['CartToken' => (string) Str::uuid()]);
@@ -284,8 +279,6 @@ class AdminProductOrderTest extends TestCase
             ->assertSessionHas('Error');
     }
 
-    // ===== Đơn hàng =====
-
     public function test_order_index_filters_and_counts(): void
     {
         $response = $this->asAdmin()->get('/Admin/Order/Index')->assertOk()->assertSee('Quản lý Đơn hàng');
@@ -301,7 +294,6 @@ class AdminProductOrderTest extends TestCase
         $this->asAdmin()->get('/Admin/Order/Index?fromDate=2099-01-01')->assertOk()->assertSee('Không tìm thấy đơn hàng nào.');
         $this->asAdmin()->get('/Admin/Order/Index?fromDate=abc&search=xyz')->assertOk();
 
-        // Mỗi dòng có sẵn ô chọn trạng thái, không cần JavaScript
         $pending = Order::where('Status', 'Pending')->value('OrderID');
         $this->asAdmin()->get('/Admin/Order/Index?status=Pending')
             ->assertSee(route('admin.order.edit-status', $pending), false)
@@ -312,7 +304,6 @@ class AdminProductOrderTest extends TestCase
     {
         $order = Order::with('orderDetails')->where('Status', 'Pending')->first();
 
-        // Form đổi trạng thái hiện sẵn trên trang, chỉ liệt kê các trạng thái được phép chuyển
         $this->asAdmin()->get('/Admin/Order/Details/' . $order->OrderID)->assertOk()
             ->assertSee("Chi tiết Đơn hàng #{$order->OrderID}")
             ->assertSee('Chờ xác nhận')

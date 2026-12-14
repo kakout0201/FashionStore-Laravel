@@ -8,7 +8,7 @@ class HomeController extends Controller
 {
     public function index()
     {
-        $products = Product::with('productImages')
+        $products = Product::with(['productImages', 'category'])
             ->where('IsActive', true)
             ->orderBy('ProductID')
             ->take(6)
@@ -22,7 +22,6 @@ class HomeController extends Controller
         return view('home.about');
     }
 
-    /** Tương đương ErrorController.NotFound (Web.config chuyển lỗi 404 tới /Error/NotFound). */
     public function notFound()
     {
         return response()->view('errors.404', [], 404);

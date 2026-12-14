@@ -1,4 +1,3 @@
-{{-- Port từ Views/Product/DanhMuc.cshtml --}}
 @foreach ($groups as $item)
     <li class="nav-item dropdown me-4">
         <a class="nav-link dropdown-toggle" href="#" id="dropdownPages" role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">

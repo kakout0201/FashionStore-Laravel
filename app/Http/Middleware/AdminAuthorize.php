@@ -7,10 +7,6 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * Chỉ Admin (RoleID 1) và Nhân viên (RoleID 2) được vào /Admin.
- * Bản C# chưa kiểm tra quyền ở khu Admin, đây là phần bổ sung.
- */
 class AdminAuthorize
 {
     public function handle(Request $request, Closure $next): Response
@@ -30,7 +26,6 @@ class AdminAuthorize
         return $next($request);
     }
 
-    /** Request AJAX/fetch hoặc gọi vào /api thì trả JSON 401/403 thay vì chuyển hướng. */
     private function wantsJson(Request $request): bool
     {
         return $request->expectsJson() || $request->is('api/*');

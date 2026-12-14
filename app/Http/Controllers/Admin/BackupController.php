@@ -7,7 +7,6 @@ use App\Services\DatabaseBackupService;
 use Illuminate\Http\Request;
 use Throwable;
 
-/** Chỉ Admin (RoleID 1), xem middleware admin.only trong routes/web.php. */
 class BackupController extends Controller
 {
     public function __construct(private DatabaseBackupService $backups)
@@ -37,7 +36,6 @@ class BackupController extends Controller
         ]);
     }
 
-    /** Một action cho các thao tác như bản gốc: type = save | directory | now | restore. */
     public function action(Request $request)
     {
         return match ($request->input('type')) {
@@ -57,7 +55,6 @@ class BackupController extends Controller
         return response()->download($path, $file, ['Content-Type' => 'application/sql']);
     }
 
-    /** Sao lưu và gửi file về trình duyệt để người dùng chọn nơi lưu trên máy tính. */
     public function export(Request $request)
     {
         try {

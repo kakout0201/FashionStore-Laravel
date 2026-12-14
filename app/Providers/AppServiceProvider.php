@@ -20,7 +20,6 @@ class AppServiceProvider extends ServiceProvider
     {
         Paginator::useBootstrapFive();
 
-        // Layout khách hàng: menu danh mục (thay @Html.Action("DanhMuc", "Product")) và số dòng trong giỏ
         View::composer('layouts.app', function ($view) {
             $view->with([
                 'menuCategoryGroups' => CategoryGroup::with('categories')->orderBy('GroupID')->get(),

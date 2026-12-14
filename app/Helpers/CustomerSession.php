@@ -5,9 +5,8 @@ namespace App\Helpers;
 use App\Models\Customer;
 
 /**
- * Thay cho Session["Customer"] và Session["RoleID"] của bản C#.
- * Session chỉ lưu ID, còn thông tin khách hàng được đọc lại từ DB mỗi request
- * (cache trong request attributes), nên khi Admin đổi quyền hoặc khóa tài khoản thì có hiệu lực ngay.
+ * Session chỉ lưu ID; thông tin khách hàng đọc lại từ DB mỗi request (cache theo request)
+ * để khi Admin đổi quyền hoặc khóa tài khoản thì có hiệu lực ngay.
  */
 class CustomerSession
 {
@@ -37,7 +36,6 @@ class CustomerSession
             $id = session(self::KEY_ID);
             $customer = $id ? Customer::with('customerProfile')->find($id) : null;
 
-            // Tài khoản bị xóa hoặc bị khóa sau khi đăng nhập thì coi như đã đăng xuất
             if ($id && (! $customer || $customer->IsActive === false)) {
                 $customer = null;
                 session()->forget([self::KEY_ID, self::KEY_ROLE]);

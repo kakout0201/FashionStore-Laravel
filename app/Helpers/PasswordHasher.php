@@ -3,9 +3,7 @@
 namespace App\Helpers;
 
 /**
- * Port từ FashionStore/Helpers/PasswordHasher.cs.
- * Định dạng lưu: base64( salt[16 byte] + HMACSHA256(key = salt, data = password) )
- * Giữ nguyên thuật toán để các tài khoản tạo từ bản C# vẫn đăng nhập được.
+ * Mật khẩu mới dùng bcrypt; vẫn xác thực được định dạng cũ base64(salt[16] + HMAC-SHA256) để tương thích tài khoản cũ.
  */
 class PasswordHasher
 {
@@ -13,15 +11,20 @@ class PasswordHasher
 
     public static function hashPassword(string $password): string
     {
-        $salt = random_bytes(self::SALT_LENGTH);
-        $hash = hash_hmac('sha256', $password, $salt, true);
-
-        return base64_encode($salt . $hash);
+        return password_hash($password, PASSWORD_BCRYPT);
     }
 
     public static function verifyPassword(string $password, ?string $stored): bool
     {
-        $data = base64_decode((string) $stored, true);
+        if ($stored === null || $stored === '') {
+            return false;
+        }
+
+        if (self::isModernHash($stored)) {
+            return password_verify($password, $stored);
+        }
+
+        $data = base64_decode($stored, true);
 
         if ($data === false || strlen($data) <= self::SALT_LENGTH) {
             return false;
@@ -31,7 +34,23 @@ class PasswordHasher
         $storedHash = substr($data, self::SALT_LENGTH);
         $computedHash = hash_hmac('sha256', $password, $salt, true);
 
-        // So sánh constant-time (tương đương SlowEquals)
         return hash_equals($storedHash, $computedHash);
+    }
+
+    public static function needsRehash(?string $stored): bool
+    {
+        if ($stored === null || $stored === '' || ! self::isModernHash($stored)) {
+            return true;
+        }
+
+        return password_needs_rehash($stored, PASSWORD_BCRYPT);
+    }
+
+    private static function isModernHash(string $stored): bool
+    {
+        return str_starts_with($stored, '$2y$')
+            || str_starts_with($stored, '$2a$')
+            || str_starts_with($stored, '$2b$')
+            || str_starts_with($stored, '$argon2');
     }
 }

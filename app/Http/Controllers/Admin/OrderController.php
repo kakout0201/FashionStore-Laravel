@@ -6,10 +6,14 @@ use App\Enums\OrderStatus;
 use App\Exceptions\InvalidOperationException;
 use App\Helpers\CustomerSession;
 use App\Http\Controllers\Controller;
+use App\Mail\OrderStatusChangedMail;
 use App\Models\Order;
+use App\Services\InvoicePdfService;
 use App\Services\OrderService;
+use App\Services\PaymentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Throwable;
 
 class OrderController extends Controller
@@ -71,6 +75,32 @@ class OrderController extends Controller
             'shippingFee' => $shippingFee,
             'grandTotal' => $subTotal - $totalDiscount + $shippingFee,
         ]);
+    }
+
+    public function invoice(string $id, InvoicePdfService $pdfService)
+    {
+        $order = ctype_digit($id) ? Order::find((int) $id) : null;
+        abort_if($order === null, 404);
+
+        return $pdfService->download($order);
+    }
+
+    public function markPaid(string $id, PaymentService $paymentService)
+    {
+        $order = ctype_digit($id) ? Order::find((int) $id) : null;
+        if ($order === null) {
+            return redirect()->route('admin.order.index')->with('Error', 'Đơn hàng không tồn tại.');
+        }
+
+        if ($order->isPaid()) {
+            return redirect()->route('admin.order.details', $order->OrderID)
+                ->with('Success', 'Đơn hàng đã được ghi nhận thanh toán trước đó.');
+        }
+
+        $paymentService->markPaid($order, 'BANK-' . now()->format('YmdHis') . '-' . $order->OrderID);
+
+        return redirect()->route('admin.order.details', $order->OrderID)
+            ->with('Success', 'Đã xác nhận thanh toán cho đơn hàng #' . $order->OrderID . '.');
     }
 
     public function editStatus(Request $request, ?string $id = null)
@@ -148,8 +178,6 @@ class OrderController extends Controller
 
     /**
      * Đổi trạng thái trong transaction, khóa dòng đơn hàng để hai người cùng thao tác không hoàn kho 2 lần.
-     *
-     * @throws InvalidOperationException
      */
     private function changeStatus(Order $order, OrderStatus $newStatus, ?string $note): void
     {
@@ -181,5 +209,16 @@ class OrderController extends Controller
                 $note
             );
         });
+
+        // Gửi email sau khi commit để không giữ khóa DB và tránh gửi nếu transaction rollback
+        $freshOrder = Order::with('customer')->find($order->OrderID);
+        $email = $freshOrder?->customer?->Email;
+        if ($freshOrder && filled($email) && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            try {
+                Mail::to($email)->send(new OrderStatusChangedMail($freshOrder, $newStatus, $note));
+            } catch (Throwable $e) {
+                report($e);
+            }
+        }
     }
 }

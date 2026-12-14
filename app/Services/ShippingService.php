@@ -4,20 +4,15 @@ namespace App\Services;
 
 class ShippingService
 {
-    // Địa chỉ kho hàng (có thể config sau)
     public const WAREHOUSE_CITY = 'Thành phố Hồ Chí Minh';
 
-    // Phí giao hàng (có thể config sau)
-    public const INTRACITY_FEE = 20000; // Nội tỉnh: 20.000 VNĐ
-    public const INTERCITY_FEE = 30000; // Liên tỉnh: 30.000 VNĐ
+    public const INTRACITY_FEE = 20000;
+    public const INTERCITY_FEE = 30000;
 
-    /**
-     * Tính phí giao hàng dựa trên tỉnh/thành phố người nhận.
-     */
     public function calculateShippingFee(?string $recipientCity): float
     {
         if ($recipientCity === null || trim($recipientCity) === '') {
-            return self::INTERCITY_FEE; // Mặc định liên tỉnh nếu không có thông tin
+            return self::INTERCITY_FEE;
         }
 
         $recipient = mb_strtolower($this->normalizeCityName($recipientCity));
@@ -26,10 +21,6 @@ class ShippingService
         return $recipient === $warehouse ? self::INTRACITY_FEE : self::INTERCITY_FEE;
     }
 
-    /**
-     * Chuẩn hóa tên tỉnh/thành phố để so sánh.
-     * Loại bỏ các tiền tố như "Tỉnh", "Thành phố", "TP.", ...
-     */
     private function normalizeCityName(?string $cityName): string
     {
         if ($cityName === null || trim($cityName) === '') {

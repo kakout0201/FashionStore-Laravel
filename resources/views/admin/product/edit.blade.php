@@ -9,7 +9,6 @@
 @section('content')
     @php $isActive = old('IsActive', $product->IsActive ? 'True' : 'False'); @endphp
 
-    <!-- Breadcrumb -->
     <div class="breadcrumb">
         <a href="{{ route('admin.dashboard.index') }}">Dashboard</a>
         <span class="breadcrumb-separator">/</span>
@@ -47,7 +46,6 @@
         <form action="{{ route('admin.product.update', $product->ProductID) }}" method="post" enctype="multipart/form-data" id="productForm">
             @csrf
             <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem;">
-                <!-- Left Column -->
                 <div style="display: flex; flex-direction: column; gap: 1.5rem;">
                     <div class="card">
                         <div class="card-header d-flex justify-content-between align-items-center">
@@ -153,7 +151,6 @@
                     </div>
                 </div>
 
-                <!-- Right Column -->
                 <div style="display: flex; flex-direction: column; gap: 1.5rem;">
                     <div class="card">
                         <div class="card-header d-flex justify-content-between align-items-center">

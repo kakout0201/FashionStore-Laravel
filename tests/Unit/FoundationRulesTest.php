@@ -109,9 +109,17 @@ class FoundationRulesTest extends TestCase
     {
         $hash = PasswordHasher::hashPassword('Mật khẩu@123');
 
-        $this->assertSame(48, strlen(base64_decode($hash)));
+        $this->assertTrue(str_starts_with($hash, '$2y$'));
+        $this->assertFalse(PasswordHasher::needsRehash($hash));
         $this->assertTrue(PasswordHasher::verifyPassword('Mật khẩu@123', $hash));
         $this->assertFalse(PasswordHasher::verifyPassword('sai', $hash));
         $this->assertFalse(PasswordHasher::verifyPassword('x', 'khong-phai-base64'));
+
+        // Tương thích ngược với định dạng HMAC-SHA256 cũ và đánh dấu cần rehash
+        $salt = random_bytes(16);
+        $legacyHash = base64_encode($salt . hash_hmac('sha256', 'Mật khẩu@123', $salt, true));
+        $this->assertTrue(PasswordHasher::verifyPassword('Mật khẩu@123', $legacyHash));
+        $this->assertFalse(PasswordHasher::verifyPassword('sai', $legacyHash));
+        $this->assertTrue(PasswordHasher::needsRehash($legacyHash));
     }
 }

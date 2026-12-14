@@ -152,7 +152,6 @@
             } else {
                 $('#btnContainer').toggle(fullProductData.length > 5);
                 fullProductData.slice(0, limit).forEach(item => {
-                    // Cảnh báo nếu tồn kho thấp (dưới 10)
                     const stockClass = item.Stock < 10 ? 'text-danger fw-bold' : 'text-muted';
 
                     html += `<tr>

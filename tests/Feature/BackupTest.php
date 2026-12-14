@@ -123,7 +123,6 @@ class BackupTest extends TestCase
         $this->asAdmin()->post('/Admin/Backup/Action', ['type' => 'directory', 'directory' => public_path()])
             ->assertSessionHas('Error', 'Không được lưu bản sao lưu trong thư mục public của website (ai cũng tải được).');
 
-        // Lỗi không làm mất thư mục đã chọn trước đó
         $this->assertSame(realpath($newDir), $service->directory());
     }
 
@@ -190,7 +189,6 @@ class BackupTest extends TestCase
 
             $this->assertSame(['Dữ liệu gốc', 'Tiếng Việt có dấu'], $db->table('Ghi_chu')->orderBy('id')->pluck('noi_dung')->all());
 
-            // Bản an toàn được tạo trước khi khôi phục chứa dữ liệu "sai" lúc đó
             $safety = collect(File::files($this->dir))->first(fn ($f) => str_contains($f->getFilename(), 'truoc_khoi_phuc'));
             $this->assertNotNull($safety);
             $this->assertStringContainsString('Dữ liệu sai', File::get($safety->getPathname()));
@@ -219,7 +217,6 @@ class BackupTest extends TestCase
             DB::connection('restore_test')->table('Ghi_chu')->insert(['id' => 1, 'noi_dung' => 'Còn nguyên']);
             $backupFile = app(DatabaseBackupService::class)->backup();
 
-            // Mất database
             DB::purge('restore_test');
             $pdo->exec('DROP DATABASE fashionstore_restore_test');
 

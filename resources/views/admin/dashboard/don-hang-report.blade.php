@@ -18,11 +18,10 @@
                 <i class="fas fa-long-arrow-alt-left me-1"></i> Quay lại
             </a>
         </div>
-        <h4 class="fw-bold mb-3">📦 BÁO CÁO ĐƠN HÀNG</h4>
+        <h4 class="fw-bold mb-3"> BÁO CÁO ĐƠN HÀNG</h4>
 
         @include('admin.partials.date-filter')
 
-        <!-- CHART -->
         <div class="card shadow mb-4">
             <div class="card-header fw-bold">Số đơn theo ngày</div>
             <div class="card-body">
@@ -32,34 +31,36 @@
             </div>
         </div>
 
-        <!-- TABLE -->
         <div class="card shadow">
             <div class="card-header fw-bold">Danh sách đơn hàng ({{ $orders->count() }})</div>
             <div class="table-responsive">
                 <table class="table table-bordered table-sm mb-0">
                     <thead class="table-light">
-                    <tr>
-                        <th>#</th>
-                        <th>Mã đơn</th>
-                        <th>Ngày</th>
-                        <th>Khách</th>
-                        <th>Trạng thái</th>
-                        <th class="text-end">Tổng</th>
-                    </tr>
+                        <tr>
+                            <th>#</th>
+                            <th>Mã đơn</th>
+                            <th>Ngày</th>
+                            <th>Khách</th>
+                            <th>Trạng thái</th>
+                            <th class="text-end">Tổng</th>
+                        </tr>
                     </thead>
                     <tbody>
-                    @forelse ($orders as $o)
-                        <tr>
-                            <td>{{ $loop->iteration }}</td>
-                            <td><a href="{{ route('admin.order.details', $o->OrderID) }}">#{{ $o->OrderID }}</a></td>
-                            <td>{{ $o->OrderDate?->format('d/m/Y H:i') }}</td>
-                            <td>{{ $o->customer?->UserName ?? 'N/A' }}</td>
-                            <td>{{ \App\Enums\OrderStatus::labelOf($o->Status) }}</td>
-                            <td class="text-end">{{ n0($o->TotalAmount) }}</td>
-                        </tr>
-                    @empty
-                        <tr><td colspan="6" class="text-center text-muted py-3">Không có đơn hàng trong khoảng thời gian này</td></tr>
-                    @endforelse
+                        @forelse ($orders as $o)
+                            <tr>
+                                <td>{{ $loop->iteration }}</td>
+                                <td><a href="{{ route('admin.order.details', $o->OrderID) }}">#{{ $o->OrderID }}</a></td>
+                                <td>{{ $o->OrderDate?->format('d/m/Y H:i') }}</td>
+                                <td>{{ $o->customer?->UserName ?? 'N/A' }}</td>
+                                <td>{{ \App\Enums\OrderStatus::labelOf($o->Status) }}</td>
+                                <td class="text-end">{{ n0($o->TotalAmount) }}</td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="6" class="text-center text-muted py-3">Không có đơn hàng trong khoảng thời gian này
+                                </td>
+                            </tr>
+                        @endforelse
                     </tbody>
                 </table>
             </div>

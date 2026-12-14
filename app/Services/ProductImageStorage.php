@@ -6,11 +6,6 @@ use App\Models\ProductImage;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 
-/**
- * Lưu ảnh sản phẩm vào public/Content/img/products (cùng thư mục với bản gốc).
- * Bản gốc lưu theo tên file người dùng gửi lên nên ảnh trùng tên ghi đè nhau;
- * ở đây tên file được sinh ngẫu nhiên.
- */
 class ProductImageStorage
 {
     public const MAX_ADDITIONAL_IMAGES = 4;
@@ -32,7 +27,6 @@ class ProductImageStorage
         return $fileName;
     }
 
-    /** Xóa file ảnh nếu không còn bản ghi ProductImages nào dùng tới. */
     public function deleteIfUnused(?string $fileName): void
     {
         if ($fileName === null || $fileName === '' || $fileName === 'default.jpg' || basename($fileName) !== $fileName) {

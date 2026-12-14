@@ -1,11 +1,5 @@
 <?php
 
-/*
-| Giữ nguyên cấu trúc URL của bản ASP.NET MVC: /{Controller}/{Action}/{id?}
-| Khu quản trị: /Admin/{Controller}/{Action}/{id?}
-| Action không có [HttpPost] trong C# nhận cả GET lẫn POST nên dùng Route::match.
-*/
-
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\CartController;
@@ -14,23 +8,26 @@ use App\Http\Controllers\GoogleLoginController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LegacyUrlController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\ThongKeController;
 use Illuminate\Support\Facades\Route;
 
+// $any dùng cho các endpoint legacy nhận cả GET lẫn POST.
 $any = ['GET', 'POST'];
 
-// ===== Trang chủ =====
+// "/Home/Index" giữ tương thích URL cũ.
 Route::get('/', [HomeController::class, 'index'])->name('home.index');
 Route::get('/Home/Index', [HomeController::class, 'index']);
 Route::get('/Home/About', [HomeController::class, 'about'])->name('home.about');
 Route::get('/Error/NotFound', [HomeController::class, 'notFound'])->name('error.not-found');
 
-// ===== Sản phẩm =====
+// {id?} tùy chọn để controller tự trả 404 khi id sai/thiếu thay vì lỗi không khớp route.
 Route::get('/Product/Index', [ProductController::class, 'index'])->name('product.index');
 Route::get('/Product/Details/{id?}', [ProductController::class, 'details'])->name('product.details');
+Route::post('/Product/{id}/Review', [ReviewController::class, 'store'])->middleware('customer.auth')->name('product.review.store');
 
-// ===== Tài khoản =====
 Route::controller(AccountController::class)->prefix('Account')->name('account.')->group(function () {
     Route::get('/Login', 'login')->name('login');
     Route::post('/Login', 'loginPost')->name('login.post');
@@ -44,13 +41,11 @@ Route::controller(AccountController::class)->prefix('Account')->name('account.')
     });
 });
 
-// ===== Đăng nhập bằng Google =====
 Route::controller(GoogleLoginController::class)->prefix('Account')->name('account.')->group(function () {
     Route::get('/GoogleLogin', 'redirect')->name('google');
     Route::get('/GoogleCallback', 'callback')->name('google.callback');
 });
 
-// ===== Quên mật khẩu (OTP qua email) =====
 Route::controller(ForgotPasswordController::class)->prefix('ForgotPassword')->name('forgot.')->group(function () {
     Route::get('/Index', 'index')->name('index');
     Route::post('/SendOTP', 'sendOtp')->name('send-otp');
@@ -58,33 +53,38 @@ Route::controller(ForgotPasswordController::class)->prefix('ForgotPassword')->na
     Route::post('/ResetPassword', 'resetPassword')->name('reset');
 });
 
-// ===== Giỏ hàng =====
 Route::controller(CartController::class)->prefix('Cart')->name('cart.')->group(function () {
     Route::get('/Index', 'index')->name('index');
     Route::post('/AddToCart', 'addToCart')->name('add');
     Route::post('/Remove/{id?}', 'remove')->name('remove');
+    // Gọi bằng AJAX, trả JSON thay vì redirect
     Route::post('/UpdateQuantity', 'updateQuantity')->name('update-quantity');
     Route::post('/Clear', 'clear')->name('clear');
 
     Route::middleware('customer.auth')->group(function () {
         Route::get('/Checkout', 'checkout')->name('checkout');
         Route::post('/Checkout', 'checkoutPost')->name('checkout.post');
+        Route::post('/ApplyVoucher', 'applyVoucher')->name('apply-voucher');
     });
 });
 
-// ===== Đơn hàng của khách =====
 Route::controller(OrderController::class)->prefix('Order')->name('order.')->middleware('customer.auth')->group(function () {
     Route::get('/Index', 'index')->name('index');
     Route::post('/Cancel/{id?}', 'cancel')->name('cancel');
+    Route::get('/Invoice/{id}', 'invoice')->name('invoice');
 });
 
-// ===== Thống kê mua hàng của khách =====
+Route::controller(PaymentController::class)->prefix('Payment')->name('payment.')->group(function () {
+    Route::get('/Qr/{id}', 'qr')->middleware('customer.auth')->name('qr');
+    Route::get('/VnpayReturn', 'vnpayReturn')->name('vnpay.return');
+    Route::get('/VnpayIpn', 'vnpayIpn')->name('vnpay.ipn');
+});
+
 Route::controller(ThongKeController::class)->prefix('ThongKe')->name('thongke.')->middleware('customer.auth')->group(function () {
     Route::get('/Index', 'index')->name('index');
     Route::get('/Details/{id}', 'details')->name('details');
 });
 
-// ===== Khu quản trị =====
 Route::prefix('Admin')->name('admin.')->middleware('admin')->group(function () use ($any) {
     Route::controller(Admin\DashboardController::class)->prefix('Dashboard')->name('dashboard.')->group(function () use ($any) {
         Route::get('/Index', 'index')->name('index');
@@ -129,11 +129,19 @@ Route::prefix('Admin')->name('admin.')->middleware('admin')->group(function () u
     Route::controller(Admin\OrderController::class)->prefix('Order')->name('order.')->group(function () {
         Route::get('/Index', 'index')->name('index');
         Route::get('/Details/{id}', 'details')->name('details');
+        Route::get('/Invoice/{id}', 'invoice')->name('invoice');
+        Route::post('/MarkPaid/{id}', 'markPaid')->name('mark-paid');
         Route::post('/EditStatus/{id?}', 'editStatus')->name('edit-status');
         Route::post('/EditManyStatus', 'editManyStatus')->name('edit-many-status');
     });
 
-    // Quản lý người dùng và sao lưu / khôi phục: chỉ Admin (RoleID 1)
+    Route::controller(Admin\VoucherController::class)->prefix('Voucher')->name('voucher.')->group(function () {
+        Route::get('/Index', 'index')->name('index');
+        Route::post('/Store', 'store')->name('store');
+        Route::post('/Toggle/{id}', 'toggle')->name('toggle');
+        Route::post('/Delete/{id}', 'delete')->name('delete');
+    });
+
     Route::controller(Admin\UserController::class)->prefix('User')->name('user.')->middleware('admin.only')->group(function () {
         Route::get('/Index', 'index')->name('index');
         Route::get('/getAllUser', 'getAllUser')->name('get-all-user');
@@ -151,5 +159,5 @@ Route::prefix('Admin')->name('admin.')->middleware('admin')->group(function () u
     });
 });
 
-// URL không khớp chính xác: thử khớp không phân biệt hoa thường (/product/details/1, /Product, /Admin...)
+// Khớp URL cũ không phân biệt hoa thường.
 Route::fallback([LegacyUrlController::class, 'fallback']);

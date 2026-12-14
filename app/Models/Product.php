@@ -35,7 +35,11 @@ class Product extends LegacyModel
         return $this->hasMany(ProductVariant::class, 'ProductID', 'ProductID');
     }
 
-    /** Ảnh chính (IsPrimary = 1), nếu không có thì lấy ảnh đầu tiên. */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(ProductReview::class, 'ProductID', 'ProductID');
+    }
+
     public function primaryImage(): ?ProductImage
     {
         return $this->productImages->firstWhere('IsPrimary', true) ?? $this->productImages->first();

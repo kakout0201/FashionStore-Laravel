@@ -10,9 +10,6 @@ enum OrderStatus: string
     case Completed = 'Completed';
     case Cancelled = 'Cancelled';
 
-    /**
-     * Tương đương Enum.TryParse(..., ignoreCase: true) bên C#.
-     */
     public static function parse(?string $value): ?self
     {
         if ($value === null || $value === '') {
@@ -39,7 +36,6 @@ enum OrderStatus: string
         };
     }
 
-    /** Class badge dùng trong trang Admin (Admin/OrderController.Details). */
     public function badgeClass(): string
     {
         return match ($this) {
@@ -51,7 +47,6 @@ enum OrderStatus: string
         };
     }
 
-    /** Màu Bootstrap 5 dùng ở trang khách hàng: bg-{color} */
     public function color(): string
     {
         return match ($this) {
@@ -74,13 +69,14 @@ enum OrderStatus: string
         };
     }
 
-    /** Khách hàng chỉ được tự hủy khi đơn còn Chờ xác nhận hoặc Đang xử lý. */
     public function customerCanCancel(): bool
     {
         return $this === self::Pending || $this === self::Processing;
     }
 
-    /** @return list<self> */
+    /**
+     * @return list<self>
+     */
     public function allowedTransitions(): array
     {
         return match ($this) {

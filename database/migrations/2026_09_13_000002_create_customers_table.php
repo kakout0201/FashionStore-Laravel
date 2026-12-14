@@ -8,7 +8,6 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Thông tin đăng nhập khách hàng
         Schema::create('Customers', function (Blueprint $table) {
             $table->increments('CustomerID');
             $table->string('UserName', 50)->unique();

@@ -53,7 +53,7 @@ class AccountController extends Controller
         $data['PhoneNumber'] = VietnamesePhone::normalize($data['PhoneNumber']);
 
         try {
-            // Bản gốc lấy ProfileID từ ô ẩn trên form nên có thể sửa hồ sơ người khác; ở đây luôn dùng tài khoản đang đăng nhập
+            // Luôn dùng ID tài khoản đang đăng nhập thay vì input từ form để tránh sửa hồ sơ người khác
             CustomerProfile::updateOrCreate(['ProfileID' => CustomerSession::id()], $data);
         } catch (Throwable $e) {
             report($e);
@@ -114,12 +114,17 @@ class AccountController extends Controller
                 ->withErrors(['UserName' => 'Tài khoản đã bị khoá']);
         }
 
+        // Lazy rehash: nâng cấp âm thầm tài khoản dùng HMAC-SHA256 cũ sang bcrypt khi đăng nhập thành công
+        if (PasswordHasher::needsRehash($customer->PasswordHash)) {
+            $customer->update(['PasswordHash' => PasswordHasher::hashPassword($request->input('Password'))]);
+        }
+
         CustomerSession::login($customer);
 
         try {
             $cartService->mergeGuestCartIntoCustomer($customer->CustomerID);
         } catch (Throwable $e) {
-            // Giống bản gốc: lỗi gộp giỏ hàng không làm gián đoạn đăng nhập
+            // Lỗi gộp giỏ hàng không làm gián đoạn đăng nhập
             report($e);
         }
 
@@ -140,7 +145,8 @@ class AccountController extends Controller
         $data = $request->validate([
             'UserName' => ['required', 'string', 'max:50', 'regex:/^[A-Za-z0-9_.\-]+$/', 'unique:Customers,UserName'],
             'Email' => ['required', 'string', 'email', 'max:100', 'unique:Customers,Email'],
-            'Password' => ['required', 'string', 'min:6', 'max:100'],
+            'Password' => ['required', 'string', 'min:6', 'max:100', 'confirmed'],
+            'Password_confirmation' => ['required'],
         ], [
             'UserName.required' => 'Vui lòng nhập tên đăng nhập.',
             'UserName.max' => 'Tên đăng nhập không được vượt quá 50 ký tự.',
@@ -153,6 +159,8 @@ class AccountController extends Controller
             'Password.required' => 'Vui lòng nhập mật khẩu.',
             'Password.min' => 'Mật khẩu phải có ít nhất 6 ký tự.',
             'Password.max' => 'Mật khẩu không được vượt quá 100 ký tự.',
+            'Password.confirmed' => 'Mật khẩu xác nhận không khớp.',
+            'Password_confirmation.required' => 'Vui lòng nhập lại mật khẩu.',
         ]);
 
         try {
@@ -166,7 +174,6 @@ class AccountController extends Controller
                     'RoleID' => Role::CUSTOMER,
                 ]);
 
-                // Hồ sơ mặc định giống bản gốc
                 CustomerProfile::create([
                     'ProfileID' => $customer->CustomerID,
                     'Address' => '140 Lê Trọng Tấn',
@@ -179,7 +186,7 @@ class AccountController extends Controller
         } catch (Throwable $e) {
             report($e);
 
-            return back()->withInput($request->except('Password'))
+            return back()->withInput($request->except('Password', 'Password_confirmation'))
                 ->withErrors(['UserName' => 'Đăng ký thất bại. Vui lòng thử lại.']);
         }
 
@@ -188,7 +195,6 @@ class AccountController extends Controller
 
     public function logout(Request $request)
     {
-        // Session.Abandon(): xóa toàn bộ session
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 

@@ -15,7 +15,6 @@
             <div class="col-lg-8 col-md-10">
 
                 <div class="profile-form mb-5">
-                    <!-- Header -->
                     <div class="mb-4">
                         <h2 class="fs-3 mb-2">Thông tin cá nhân</h2>
                         <p class="text-muted">Cập nhật thông tin cá nhân của bạn để hoàn thiện hồ sơ.</p>
@@ -24,7 +23,6 @@
                     <form action="{{ route('account.update') }}" method="post" class="profile-form-content" id="profileForm">
                         @csrf
 
-                        <!-- Họ và tên -->
                         <div class="mb-3">
                             <label for="FullName" class="form-label fs-6 text-dark fw-semibold">
                                 Họ và tên <span class="text-danger">*</span>
@@ -35,7 +33,6 @@
                             @error('FullName')<span class="text-danger small">{{ $message }}</span>@enderror
                         </div>
 
-                        <!-- Số điện thoại và Ngày sinh -->
                         <div class="row mb-3">
                             <div class="col-md-6">
                                 <label for="PhoneNumber" class="form-label fs-6 text-dark fw-semibold">
@@ -57,7 +54,6 @@
                             </div>
                         </div>
 
-                        <!-- Giới tính -->
                         <div class="mb-3">
                             <label class="form-label fs-6 text-dark fw-semibold d-block">Giới tính</label>
                             @foreach (['genderMale' => 'Nam', 'genderFemale' => 'Nữ', 'genderOther' => 'Khác'] as $inputId => $value)
@@ -70,7 +66,6 @@
                             @error('Gender')<span class="text-danger small d-block">{{ $message }}</span>@enderror
                         </div>
 
-                        <!-- Địa chỉ -->
                         <div class="mb-3">
                             <label for="Address" class="form-label fs-6 text-dark fw-semibold">
                                 Địa chỉ
@@ -81,7 +76,6 @@
                             @error('Address')<span class="text-danger small">{{ $message }}</span>@enderror
                         </div>
 
-                        <!-- Tỉnh/Thành phố và Quận/Huyện -->
                         <div class="row mb-4">
                             <div class="mb-3">
                                 <label for="province" class="form-label fs-6 text-dark fw-semibold">
@@ -123,9 +117,8 @@
 
 @section('scripts')
     <script>
-        // Danh sách tỉnh / quận lấy từ provinces.open-api.vn như bản gốc.
         // Giá trị đang lưu được chọn sẵn; nếu API lỗi thì vẫn giữ giá trị hiện có.
-        const PROVINCE_API = 'https://provinces.open-api.vn/api';
+        const PROVINCE_API = 'https://provinces.open-api.vn/api/v1';
         let provinces = [];
 
         $(function () {
@@ -145,11 +138,14 @@
         function loadProvinces() {
             const $province = $('#province');
 
-            $.get(PROVINCE_API + '/?depth=1', function (res) {
-                provinces = res;
-                fillSelect($province, '-- Chọn tỉnh --', res.map(p => p.name), $province.data('selected'));
-                loadDistricts($('#district').data('selected'));
-            });
+            fetch(PROVINCE_API + '/?depth=1')
+                .then(r => r.ok ? r.json() : Promise.reject())
+                .then(function (res) {
+                    provinces = Array.isArray(res) ? res : [];
+                    fillSelect($province, '-- Chọn tỉnh --', provinces.map(p => p.name), $province.data('selected'));
+                    loadDistricts($('#district').data('selected'));
+                })
+                .catch(function () {});
         }
 
         function loadDistricts(selectedDistrict) {
@@ -162,9 +158,12 @@
                 return;
             }
 
-            $.get(PROVINCE_API + '/p/' + province.code + '?depth=2', function (res) {
-                fillSelect($district, '-- Chọn quận --', res.districts.map(d => d.name), selectedDistrict);
-            });
+            fetch(PROVINCE_API + '/p/' + province.code + '?depth=2')
+                .then(r => r.ok ? r.json() : Promise.reject())
+                .then(function (res) {
+                    fillSelect($district, '-- Chọn quận --', (res.districts || []).map(d => d.name), selectedDistrict);
+                })
+                .catch(function () {});
         }
 
         $('#province').on('change', function () {

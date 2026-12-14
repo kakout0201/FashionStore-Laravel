@@ -1,4 +1,3 @@
-{{-- Port từ Areas/Admin/Views/Shared/Partial/_UrbanToast.cshtml --}}
 @php
     $successMessage = session('Success');
     $errorMessage = session('Error');
@@ -66,6 +65,5 @@
         if (el) el.style.display = 'none';
     }
 
-    // Tự ẩn sau 4s
     setTimeout(hideUrbanToast, 4000);
 </script>

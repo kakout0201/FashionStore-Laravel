@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::create('Sizes', function (Blueprint $table) {
             $table->increments('SizeID');
-            $table->string('SizeName', 20)->unique(); // S, M, L, XL, XXL
+            $table->string('SizeName', 20)->unique();
         });
     }
 

@@ -18,6 +18,7 @@
                                 </p>
                             </div>
 
+                            {{-- Không gửi page để khi đổi sắp xếp sẽ về trang 1 --}}
                             <div class="sort-by pb-3">
                                 <form action="{{ route('product.index') }}" method="get">
                                     @if ($catId)

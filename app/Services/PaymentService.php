@@ -8,22 +8,37 @@ use App\Models\Order;
 use Illuminate\Support\Str;
 
 /**
- * Cổng thanh toán GIẢ LẬP.
- *
- * Dự án chưa tích hợp cổng thanh toán thật (VNPay, MoMo...). Với phương thức trực tuyến
- * (chuyển khoản, ví điện tử) hệ thống coi như giao dịch luôn thành công: ghi trạng thái
- * Đã thanh toán, thời điểm thanh toán và sinh mã giao dịch. Khi tích hợp cổng thật chỉ cần
- * thay phần thân của pay() bằng lời gọi API của cổng thanh toán.
+ * Hỗ trợ VNPay Sandbox (HMAC-SHA512), VietQR (chuyển khoản ngân hàng),
+ * và tự động fallback sang chế độ giả lập khi chưa cấu hình khóa trong .env.
  */
 class PaymentService
 {
-    /** Thanh toán cho đơn hàng. Trả về true nếu đơn đã được thanh toán. */
+    public function isVnpayConfigured(): bool
+    {
+        return filled(config('services.vnpay.tmn_code'))
+            && filled(config('services.vnpay.hash_secret'));
+    }
+
+    public function isVietQrConfigured(): bool
+    {
+        return filled(config('services.vietqr.bank_id'))
+            && filled(config('services.vietqr.account_no'));
+    }
+
     public function pay(Order $order): bool
     {
         $method = PaymentMethod::tryFrom((string) $order->PaymentMethod);
 
-        // COD: khách trả tiền khi nhận hàng, đơn được ghi nhận thanh toán khi hoàn thành
         if ($method === null || ! $method->isOnline()) {
+            return false;
+        }
+
+        // Nếu cổng thật đã được cấu hình, không tự đánh dấu Paid — chờ callback VNPay hoặc Admin xác nhận VietQR
+        if ($method === PaymentMethod::EWallet && $this->isVnpayConfigured()) {
+            return false;
+        }
+
+        if ($method === PaymentMethod::BankTransfer && $this->isVietQrConfigured()) {
             return false;
         }
 
@@ -32,7 +47,7 @@ class PaymentService
         return true;
     }
 
-    public function markPaid(Order $order): void
+    public function markPaid(Order $order, ?string $transactionCode = null): void
     {
         if ($order->PaymentStatus === PaymentStatus::Paid->value) {
             return;
@@ -41,11 +56,76 @@ class PaymentService
         $order->forceFill([
             'PaymentStatus' => PaymentStatus::Paid->value,
             'PaidAt' => now(),
-            'TransactionCode' => $order->TransactionCode ?: $this->newTransactionCode($order),
+            'TransactionCode' => $transactionCode ?: ($order->TransactionCode ?: $this->newTransactionCode($order)),
         ])->save();
     }
 
-    /** Ví dụ: SIM20261202-000015-7K3QZP */
+    public function createVnpayUrl(Order $order, string $ipAddress): string
+    {
+        $params = [
+            'vnp_Version' => '2.1.0',
+            'vnp_Command' => 'pay',
+            'vnp_TmnCode' => (string) config('services.vnpay.tmn_code'),
+            'vnp_Amount' => (int) round((float) $order->TotalAmount * 100),
+            'vnp_CurrCode' => 'VND',
+            'vnp_TxnRef' => (string) $order->OrderID,
+            'vnp_OrderInfo' => 'Thanh toan don hang #' . $order->OrderID,
+            'vnp_OrderType' => 'fashion',
+            'vnp_Locale' => 'vn',
+            'vnp_ReturnUrl' => (string) config('services.vnpay.return_url'),
+            'vnp_IpAddr' => $ipAddress ?: '127.0.0.1',
+            'vnp_CreateDate' => now()->format('YmdHis'),
+        ];
+
+        ksort($params);
+        $query = http_build_query($params, '', '&', PHP_QUERY_RFC1738);
+        $secureHash = hash_hmac('sha512', $query, (string) config('services.vnpay.hash_secret'));
+
+        return rtrim((string) config('services.vnpay.url'), '?') . '?' . $query . '&vnp_SecureHash=' . $secureHash;
+    }
+
+    /** @param array<string, mixed> $query */
+    public function verifyVnpaySignature(array $query): bool
+    {
+        $secret = (string) config('services.vnpay.hash_secret');
+        $provided = (string) ($query['vnp_SecureHash'] ?? '');
+
+        if ($secret === '' || $provided === '') {
+            return false;
+        }
+
+        $data = [];
+        foreach ($query as $key => $value) {
+            if (str_starts_with((string) $key, 'vnp_') && ! in_array($key, ['vnp_SecureHash', 'vnp_SecureHashType'], true)) {
+                $data[$key] = (string) $value;
+            }
+        }
+
+        ksort($data);
+        $hashData = http_build_query($data, '', '&', PHP_QUERY_RFC1738);
+        $expected = hash_hmac('sha512', $hashData, $secret);
+
+        return hash_equals(strtolower($expected), strtolower($provided));
+    }
+
+    public function vietQrUrl(Order $order): ?string
+    {
+        if (! $this->isVietQrConfigured()) {
+            return null;
+        }
+
+        $bank = rawurlencode((string) config('services.vietqr.bank_id'));
+        $account = rawurlencode((string) config('services.vietqr.account_no'));
+        $template = rawurlencode((string) config('services.vietqr.template', 'compact2'));
+        $query = http_build_query([
+            'amount' => (int) round((float) $order->TotalAmount),
+            'addInfo' => 'FS' . $order->OrderID,
+            'accountName' => (string) config('services.vietqr.account_name', 'FASHIONSTORE'),
+        ]);
+
+        return "https://img.vietqr.io/image/{$bank}-{$account}-{$template}.png?{$query}";
+    }
+
     private function newTransactionCode(Order $order): string
     {
         return sprintf('SIM%s-%06d-%s', now()->format('Ymd'), $order->OrderID, Str::upper(Str::random(6)));

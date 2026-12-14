@@ -8,7 +8,6 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Lịch sử thay đổi trạng thái đơn hàng (OrderService::logStatusChange)
         Schema::create('OrderStatusHistory', function (Blueprint $table) {
             $table->increments('HistoryID');
             $table->unsignedInteger('OrderID');

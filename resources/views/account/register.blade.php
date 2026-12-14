@@ -34,6 +34,11 @@
                             <input class="form-control" id="Password" name="Password" type="password"
                                    placeholder="•••••••••••" autocomplete="new-password">
                         </div>
+                        <div class="col-lg-12 pb-3">
+                            <label for="Password_confirmation">Xác nhận mật khẩu *</label>
+                            <input class="form-control" id="Password_confirmation" name="Password_confirmation" type="password"
+                                   placeholder="Nhập lại mật khẩu" autocomplete="new-password">
+                        </div>
                         <div>
                             @include('partials.validation-summary')
                         </div>

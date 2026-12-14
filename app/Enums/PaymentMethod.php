@@ -17,7 +17,6 @@ enum PaymentMethod: string
         };
     }
 
-    /** Thanh toán trực tuyến: hiện giả lập, hệ thống coi như thanh toán thành công ngay khi đặt hàng. */
     public function isOnline(): bool
     {
         return $this !== self::COD;

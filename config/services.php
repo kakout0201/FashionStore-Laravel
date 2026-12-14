@@ -35,6 +35,22 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI', rtrim((string) env('APP_URL', 'http://127.0.0.1:8000'), '/') . '/Account/GoogleCallback'),
     ],
 
+    // Cổng thanh toán VNPay (Sandbox / Production)
+    'vnpay' => [
+        'tmn_code' => env('VNPAY_TMN_CODE'),
+        'hash_secret' => env('VNPAY_HASH_SECRET'),
+        'url' => env('VNPAY_URL', 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html'),
+        'return_url' => env('VNPAY_RETURN_URL', rtrim((string) env('APP_URL', 'http://127.0.0.1:8000'), '/') . '/Payment/VnpayReturn'),
+    ],
+
+    // Chuyển khoản nhanh VietQR
+    'vietqr' => [
+        'bank_id' => env('VIETQR_BANK_ID'),
+        'account_no' => env('VIETQR_ACCOUNT_NO'),
+        'account_name' => env('VIETQR_ACCOUNT_NAME', 'FASHIONSTORE'),
+        'template' => env('VIETQR_TEMPLATE', 'compact2'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

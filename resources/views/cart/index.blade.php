@@ -4,7 +4,6 @@
 
 @section('styles')
     <style>
-        /* XỬ LÝ INPUT NUMBER */
         .quantity-input {
             border-left: 0;
             border-right: 0;
@@ -16,7 +15,6 @@
             border-color: #dee2e6;
         }
 
-        /* XÓA ARROW CỦA INPUT NUMBER */
         .quantity-input::-webkit-outer-spin-button,
         .quantity-input::-webkit-inner-spin-button {
             -webkit-appearance: none;
@@ -27,7 +25,6 @@
             -moz-appearance: textfield;
         }
 
-        /* HOVER NÚT +/- */
         .btn-increase:hover,
         .btn-decrease:hover {
             background-color: #0d6efd;
@@ -35,7 +32,6 @@
             border-color: #0d6efd;
         }
 
-        /* ANIMATION CHO CART ITEM */
         .cart-item {
             transition: all 0.3s ease;
         }
@@ -63,15 +59,12 @@
                     </a>
                 </div>
                 <div class="row">
-                    <!-- Cart Items -->
                     <div class="col-lg-8 col-md-12 mb-5">
-                        <!-- Page Title -->
                         <div class="mb-5">
                             <h1 class="display-6 mb-2">Giỏ hàng của bạn</h1>
                             <p class="text-muted fs-5">Bạn có <span class="text-dark fw-bold">{{ $items->count() }}</span> sản phẩm trong giỏ hàng</p>
                         </div>
                         <div class="cart-table">
-                            <!-- Header -->
                             <div class="cart-header">
                                 <div class="row">
                                     <div class="col-5">
@@ -89,7 +82,6 @@
                                 </div>
                             </div>
 
-                            <!-- Cart Items Loop -->
                             @foreach ($items as $cartItem)
                                 @php
                                     $variant = $cartItem->productVariant;
@@ -100,7 +92,6 @@
 
                                 <div class="cart-item border-top py-4" data-variant-id="{{ $cartItem->VariantID }}">
                                     <div class="row align-items-center">
-                                        <!-- Product Info -->
                                         <div class="col-lg-5 col-md-5 mb-3 mb-lg-0">
                                             <div class="d-flex align-items-center">
                                                 <div class="me-3" style="width: 100px; height: 100px;">
@@ -125,6 +116,10 @@
                                                         <div class="text-dark">
                                                             Size: {{ $variant?->size?->SizeName }}
                                                         </div>
+                                                        <div >
+                                                {{ $product?->category?->CategoryName }}
+                                            </div>
+                                                        {{-- Cảnh báo sớm các dòng không đặt được (ngừng bán / vượt tồn kho); checkoutPost vẫn kiểm tra lại --}}
                                                         @if ($product && ! $product->IsActive)
                                                             <div class="text-danger">Sản phẩm đã ngừng kinh doanh</div>
                                                         @elseif ($variant && $cartItem->Quantity > $variant->Stock)
@@ -135,17 +130,16 @@
                                             </div>
                                         </div>
 
-                                        <!-- Quantity -->
                                         <div class="col-2">
                                             <div class="input-group" style="max-width: 120px; margin: auto;">
-                                                <!-- NÚT GIẢM -->
                                                 <button class="btn btn-outline-secondary btn-sm btn-decrease"
                                                         type="button"
                                                         data-variant-id="{{ $cartItem->VariantID }}">
                                                     <i class="bi bi-dash"></i>
                                                 </button>
 
-                                                <!-- INPUT SỐ LƯỢNG -->
+                                                {{-- readonly: chỉ đổi số lượng bằng nút +/- để mỗi lần đổi đều đi qua AJAX kiểm tra tồn kho.
+                                                     data-max-stock ở nút tăng chặn sớm phía trình duyệt; server kiểm tra lại. --}}
                                                 <input type="number"
                                                        class="form-control text-center quantity-input"
                                                        value="{{ $cartItem->Quantity }}"
@@ -155,7 +149,6 @@
                                                        data-price="{{ $itemPrice }}"
                                                        readonly>
 
-                                                <!-- NÚT TĂNG -->
                                                 <button class="btn btn-outline-secondary btn-sm btn-increase"
                                                         type="button"
                                                         data-variant-id="{{ $cartItem->VariantID }}"
@@ -163,16 +156,15 @@
                                                     <i class="bi bi-plus"></i>
                                                 </button>
                                             </div>
+                                            
                                         </div>
 
-                                        <!-- Subtotal -->
                                         <div class="col-lg-3 col-md-3 col-4 text-end">
                                             <span class="item-total">
                                                 {{ vnd($itemTotal) }}
                                             </span>
                                         </div>
 
-                                        <!-- Remove Button -->
                                         <div class="col-2 text-center">
                                             <form action="{{ route('cart.remove', $cartItem->VariantID) }}" method="post" class="d-inline"
                                                   onsubmit="return confirm('Bạn có chắc muốn xóa sản phẩm này?');">
@@ -188,7 +180,6 @@
                         </div>
                     </div>
 
-                    <!-- Cart Summary -->
                     <div class="col-lg-4 col-md-12">
                         <div class="card border-0 shadow-sm">
                             <div class="card-body p-4">
@@ -213,7 +204,6 @@
                                     </span>
                                 </div>
 
-                                <!-- Buttons -->
                                 <div class="d-grid gap-2">
                                     <a href="{{ route('product.index') }}" class="btn btn-dark btn-rounded-none w-100">
                                         <i class="bi bi-arrow-left me-2"></i>Tiếp tục mua sắm
@@ -236,14 +226,12 @@
     <script>
         $(document).ready(function () {
 
-            // XỬ LÝ NÚT GIẢM (-)
             $('.btn-decrease').on('click', function () {
                 var $btn = $(this);
                 var variantId = $btn.data('variant-id');
                 var $input = $btn.siblings('.quantity-input');
                 var currentQty = parseInt($input.val());
 
-                // VALIDATE: Không cho giảm dưới 1
                 if (currentQty <= 1) {
                     alert('Số lượng tối thiểu là 1. Nếu muốn xóa, vui lòng nhấn nút xóa.');
                     return;
@@ -252,7 +240,6 @@
                 updateQuantity(variantId, currentQty - 1);
             });
 
-            // XỬ LÝ NÚT TĂNG (+)
             $('.btn-increase').on('click', function () {
                 var $btn = $(this);
                 var variantId = $btn.data('variant-id');
@@ -260,7 +247,6 @@
                 var $input = $btn.siblings('.quantity-input');
                 var currentQty = parseInt($input.val());
 
-                // VALIDATE: Không cho vượt tồn kho
                 if (currentQty >= maxStock) {
                     alert('Chỉ còn ' + maxStock + ' sản phẩm trong kho.');
                     return;
@@ -269,7 +255,7 @@
                 updateQuantity(variantId, currentQty + 1);
             });
 
-            // HÀM GỌI API CẬP NHẬT SỐ LƯỢNG
+            // Server tính lại giá; nếu thất bại thì reload để đồng bộ lại với DB.
             function updateQuantity(variantId, newQuantity) {
                 var $cartItem = $('.cart-item[data-variant-id="' + variantId + '"]');
                 $cartItem.css('opacity', '0.6');
@@ -290,7 +276,6 @@
                             $('#subtotal').text(response.grandTotal + 'đ');
                             $('#grandTotal').text(response.grandTotal + 'đ');
 
-                            // ANIMATION: Flash xanh
                             $cartItem.addClass('bg-success bg-opacity-10');
                             setTimeout(function () {
                                 $cartItem.removeClass('bg-success bg-opacity-10');

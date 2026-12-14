@@ -25,7 +25,6 @@
         <div class="card-body p-4">
             <h4 class="text-center mb-4">🔐 Quên mật khẩu</h4>
 
-            <!-- STEP 1 -->
             <div id="step-phone">
                 <div class="step-title">Bước 1: Nhập email</div>
                 <div class="form-group mb-3">
@@ -40,7 +39,6 @@
                 </button>
             </div>
 
-            <!-- STEP 2 -->
             <div id="step-otp" style="display:none">
                 <div class="step-title">Bước 2: Nhập mã OTP</div>
                 <div class="form-group mb-3">
@@ -56,7 +54,6 @@
                 </button>
             </div>
 
-            <!-- STEP 3 -->
             <div id="step-reset" style="display:none">
                 <div class="step-title">Bước 3: Đặt mật khẩu mới</div>
                 <div class="form-group mb-3">

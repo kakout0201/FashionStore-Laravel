@@ -8,7 +8,6 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Chức năng chỉ dành cho Admin (RoleID 1), nhân viên không được dùng. Chạy sau middleware "admin". */
 class AdminOnly
 {
     public function handle(Request $request, Closure $next): Response

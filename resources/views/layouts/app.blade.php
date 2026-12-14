@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-    <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-12WJLME456"></script>
     <script>
         window.dataLayer = window.dataLayer || [];
@@ -208,7 +207,6 @@
     <footer id="footer" class="mt-5 bg-dark text-white" style="font-size: 14px">
         <div class="container py-5">
             <div class="row g-4">
-                <!-- Cột 1: Thương hiệu -->
                 <div class="col-lg-3 col-md-6">
                     <div class="footer-brand mb-3">
                         <a href="{{ route('product.index') }}"
@@ -239,7 +237,6 @@
                     </div>
                 </div>
 
-                <!-- Cột 2: Liên kết -->
                 <div class="col-lg-2 col-md-6">
                     <h5 class="widget-title text-uppercase mb-3 pb-2 border-bottom border-primary"
                         style="width: fit-content;">
@@ -280,7 +277,6 @@
                     </ul>
                 </div>
 
-                <!-- Cột 3: Chăm sóc khách hàng -->
                 <div class="col-lg-3 col-md-6">
                     <h5 class="text-uppercase  mb-3 pb-2 border-bottom border-primary" style="width: fit-content;">
                         Chăm sóc khách hàng
@@ -319,7 +315,6 @@
                     </ul>
                 </div>
 
-                <!-- Cột 4: Liên hệ -->
                 <div class="col-lg-4 col-md-6">
                     <h5 class="text-uppercase  mb-3 pb-2 border-bottom border-primary" style="width: fit-content;">
                         Thông tin liên hệ

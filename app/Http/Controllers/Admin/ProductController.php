@@ -31,12 +31,17 @@ class ProductController extends Controller
         $search = trim((string) $request->query('search'));
         $categoryId = $request->query('categoryId');
         $status = $request->query('status');
+        $stock = (string) $request->query('stock');
+        $threshold = DashboardController::LOW_STOCK_THRESHOLD;
 
         $query = Product::with(['category', 'productImages'])
             ->withSum('productVariants as total_stock', 'Stock')
+            ->withCount(['productVariants as low_stock_count' => fn ($q) => $q->where('Stock', '<=', $threshold)])
             ->when($search !== '', fn ($q) => $q->where('ProductName', 'like', '%' . addcslashes($search, '%_\\') . '%'))
             ->when(is_string($categoryId) && ctype_digit($categoryId), fn ($q) => $q->where('CategoryID', (int) $categoryId))
             ->when(in_array($status, ['true', 'false'], true), fn ($q) => $q->where('IsActive', $status === 'true'))
+            ->when($stock === 'low', fn ($q) => $q->whereHas('productVariants', fn ($v) => $v->where('Stock', '<=', $threshold)))
+            ->when($stock === 'out', fn ($q) => $q->whereHas('productVariants', fn ($v) => $v->where('Stock', '<=', 0)))
             ->orderByDesc('ProductID');
 
         $products = $query->paginate(self::PAGE_SIZE)->withQueryString();
@@ -47,6 +52,8 @@ class ProductController extends Controller
             'search' => $search,
             'categoryId' => $categoryId,
             'status' => $status,
+            'stock' => $stock,
+            'lowStockThreshold' => $threshold,
         ]);
     }
 
@@ -411,7 +418,6 @@ class ProductController extends Controller
         ];
     }
 
-    /** SKU để trống thì tự tạo theo mẫu P{ProductID:4}-{ColorID:2}{SizeID:2} như bản gốc. */
     private function skuFor(int $productId, array $variant): string
     {
         $sku = trim((string) ($variant['SKU'] ?? ''));

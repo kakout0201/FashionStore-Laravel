@@ -53,7 +53,7 @@ class CustomerPagesTest extends TestCase
     {
         $category = Category::has('products')->first();
 
-        // catID và catId đều nhận được (ASP.NET không phân biệt hoa thường)
+        // Hỗ trợ cả catID lẫn catId.
         foreach (['catID', 'catId'] as $param) {
             $response = $this->get("/Product/Index?{$param}={$category->CategoryID}")->assertOk();
             $ids = $response->viewData('products')->pluck('CategoryID')->unique()->values()->all();
@@ -77,7 +77,6 @@ class CustomerPagesTest extends TestCase
         rsort($sorted);
         $this->assertSame($sorted, $prices);
 
-        // Link phân trang giữ lại bộ lọc
         $response = $this->get('/Product/Index?sort=3')->assertOk();
         $response->assertSee(e(route('product.index', ['sort' => 3, 'page' => 2])), false);
 

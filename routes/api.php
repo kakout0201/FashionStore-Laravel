@@ -1,9 +1,6 @@
 <?php
 
-/*
-| REST API (tiền tố /api). Các API khu quản trị dùng chung session đăng nhập với trang web
-| nên đi qua nhóm middleware "web" (session, cookie, CSRF) và "admin" (Admin / Nhân viên).
-*/
+// Dùng chung session đăng nhập với web nên đi qua middleware "web" và "admin".
 
 use App\Http\Controllers\Api\Admin\CategoryController;
 use Illuminate\Support\Facades\Route;

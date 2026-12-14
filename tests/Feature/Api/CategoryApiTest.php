@@ -9,7 +9,6 @@ use App\Models\Role;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** REST API quản lý danh mục /api/admin/categories (chạy trên DB test riêng trong phpunit.xml). */
 class CategoryApiTest extends TestCase
 {
     use RefreshDatabase;
@@ -76,7 +75,6 @@ class CategoryApiTest extends TestCase
         $this->asAdmin()->postJson('/api/admin/categories', ['CategoryName' => 'Mới', 'GroupID' => 999])
             ->assertUnprocessable()->assertJsonPath('message', 'Nhóm danh mục không hợp lệ.');
 
-        // Trùng tên ở nhóm khác thì hợp lệ; sửa giữ nguyên tên của chính nó cũng hợp lệ
         $this->asAdmin()->putJson("/api/admin/categories/{$id}", ['CategoryName' => 'Áo len', 'GroupID' => 1])->assertOk();
         $this->asAdmin()->putJson("/api/admin/categories/{$id}", ['CategoryName' => 'Áo len cao cấp', 'GroupID' => 2])
             ->assertOk()->assertJson(['success' => true, 'message' => 'Cập nhật danh mục thành công.']);

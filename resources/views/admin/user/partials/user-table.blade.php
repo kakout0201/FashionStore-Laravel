@@ -1,4 +1,3 @@
-{{-- Port từ Areas/Admin/Views/User/getAllUser.cshtml --}}
 @php
     $badgeColors = ['badge-warning', 'badge-danger', 'badge-info', 'badge-success', 'badge-primary', 'badge-secondary'];
     $roleBadge = fn ($roleId) => $roleId ? $badgeColors[($roleId - 1) % count($badgeColors)] : 'badge-secondary';
@@ -42,7 +41,6 @@
                                 <span class="badge {{ $roleBadge($user->RoleID) }}">{{ $user->RoleName }}</span>
                                 <p class="text-muted mb-0" style="font-size: 11px;">Không thể tự đổi vai trò</p>
                             @else
-                                {{-- Đổi vai trò: chọn rồi bấm Lưu --}}
                                 <form action="{{ route('admin.user.change-role') }}" method="post" class="d-flex gap-1">
                                     @csrf
                                     <input type="hidden" name="CustomerID" value="{{ $user->CustomerID }}">
@@ -67,7 +65,6 @@
                                     <span class="badge {{ $user->IsActive ? 'badge-success' : 'badge-danger' }}">
                                         {{ $user->IsActive ? 'Hoạt động' : 'Khoá' }}
                                     </span>
-                                    {{-- Khoá / mở khoá tài khoản --}}
                                     <form action="{{ route('admin.user.update-state') }}" method="post"
                                           onsubmit="return confirm({{ \Illuminate\Support\Js::from(($user->IsActive ? 'Khoá' : 'Mở khoá') . ' tài khoản ' . $user->UserName . '?') }});">
                                         @csrf

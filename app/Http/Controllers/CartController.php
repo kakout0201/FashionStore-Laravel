@@ -20,6 +20,7 @@ use App\Services\CheckoutValidationService;
 use App\Services\OrderService;
 use App\Services\PaymentService;
 use App\Services\ShippingService;
+use App\Services\VoucherService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -183,8 +184,37 @@ class CartController extends Controller
         ]);
     }
 
-    public function checkoutPost(Request $request, CheckoutValidationService $validationService, OrderService $orderService, PaymentService $paymentService)
+    public function applyVoucher(Request $request, VoucherService $voucherService)
     {
+        $items = $this->cartService->items($this->cartService->currentCart());
+        if ($items->isEmpty()) {
+            return response()->json(['success' => false, 'message' => 'Giỏ hàng đang trống.']);
+        }
+
+        $summary = $this->summarize($items, (string) $request->input('city'));
+        $afterAutoDiscount = round($summary['SubTotal'] - $summary['TotalDiscount'], 2);
+
+        try {
+            $applied = $voucherService->preview((string) $request->input('code'), $afterAutoDiscount);
+
+            return response()->json([
+                'success' => true,
+                'code' => $applied['code'],
+                'voucherDiscount' => $applied['discount'],
+                'message' => sprintf('Đã áp dụng mã %s (-%s).', $applied['code'], vnd($applied['discount'])),
+            ]);
+        } catch (InvalidOperationException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()]);
+        }
+    }
+
+    public function checkoutPost(
+        Request $request,
+        CheckoutValidationService $validationService,
+        OrderService $orderService,
+        PaymentService $paymentService,
+        VoucherService $voucherService,
+    ) {
         $cart = $this->cartService->currentCart();
         $items = $this->cartService->items($cart);
 
@@ -197,8 +227,24 @@ class CartController extends Controller
             ->mapWithKeys(fn ($field) => [$field => is_array($profileInput) ? trim((string) ($profileInput[$field] ?? '')) : ''])
             ->all();
 
-        // Tổng tiền luôn tính lại ở server theo giỏ hàng và tỉnh/thành người nhận
+        $rawVoucherCode = trim((string) $request->input('VoucherCode', ''));
+        $voucherDiscount = 0.0;
+        $appliedVoucherCode = null;
+
         $summary = $this->summarize($items, $profile['City']);
+        if ($rawVoucherCode !== '') {
+            try {
+                $afterAutoDiscount = round($summary['SubTotal'] - $summary['TotalDiscount'], 2);
+                $preview = $voucherService->preview($rawVoucherCode, $afterAutoDiscount);
+                $appliedVoucherCode = $preview['code'];
+                $voucherDiscount = $preview['discount'];
+                $summary['TotalDiscount'] = round($summary['TotalDiscount'] + $voucherDiscount, 2);
+                $summary['GrandTotal'] = round(max(0, $summary['SubTotal'] - $summary['TotalDiscount']) + $summary['ShippingFee'], 2);
+            } catch (InvalidOperationException $e) {
+                return redirect()->route('cart.checkout')->withErrors(['VoucherCode' => $e->getMessage()])->withInput();
+            }
+        }
+
         $checkout = [
             'CustomerProfile' => $profile,
             'PaymentMethod' => (string) $request->input('PaymentMethod', PaymentMethod::BankTransfer->value),
@@ -213,6 +259,7 @@ class CartController extends Controller
             }
         }
 
+        // Chặn đặt hàng nếu sản phẩm đã bị ẩn hoặc xóa sau khi khách thêm vào giỏ.
         foreach ($items as $item) {
             if (! $item->productVariant?->product?->IsActive) {
                 $name = $item->productVariant?->product?->ProductName ?? "mã {$item->VariantID}";
@@ -228,9 +275,18 @@ class CartController extends Controller
         $paymentMethod = PaymentMethod::from($checkout['PaymentMethod']);
 
         try {
-            $order = DB::transaction(function () use ($items, $profile, $summary, $customer, $cart, $orderService, $paymentService, $paymentMethod) {
-                // Khóa và trừ tồn kho trước; thiếu hàng sẽ ném InvalidOperationException và rollback
+            $order = DB::transaction(function () use ($items, $profile, $summary, $customer, $cart, $orderService, $paymentService, $paymentMethod, $voucherService, $appliedVoucherCode, $voucherDiscount) {
+                // Khóa và trừ tồn kho trước (SELECT ... FOR UPDATE) để tránh bán vượt tồn kho khi đặt đồng thời.
                 $orderService->deductStock($items);
+
+                $finalVoucherCode = null;
+                $finalVoucherDiscount = 0.0;
+                if ($appliedVoucherCode !== null) {
+                    $baseAfterAuto = round($summary['SubTotal'] - ($summary['TotalDiscount'] - $voucherDiscount), 2);
+                    $redeemed = $voucherService->redeem($appliedVoucherCode, $baseAfterAuto);
+                    $finalVoucherCode = $redeemed['code'];
+                    $finalVoucherDiscount = $redeemed['discount'];
+                }
 
                 $order = Order::create([
                     'CustomerID' => $customer->CustomerID,
@@ -246,8 +302,11 @@ class CartController extends Controller
                     'PaymentMethod' => $paymentMethod->value,
                     'ShippingMethod' => ShippingMethod::Standard->value,
                     'ShippingFee' => $summary['ShippingFee'],
+                    'VoucherCode' => $finalVoucherCode,
+                    'VoucherDiscount' => $finalVoucherDiscount,
                 ]);
 
+                // Lưu giá và % giảm tại thời điểm đặt để không bị ảnh hưởng khi giá sản phẩm thay đổi.
                 foreach ($items as $item) {
                     OrderDetail::create([
                         'OrderID' => $order->OrderID,
@@ -269,7 +328,6 @@ class CartController extends Controller
                     'Order created'
                 );
 
-                // Thanh toán giả lập: phương thức trực tuyến luôn thành công
                 $paymentService->pay($order);
 
                 return $order;
@@ -284,10 +342,22 @@ class CartController extends Controller
 
         $this->cartService->refreshSession($cart);
 
+        if ($paymentMethod === PaymentMethod::EWallet && $paymentService->isVnpayConfigured()) {
+            return redirect()->away($paymentService->createVnpayUrl($order, (string) $request->ip()));
+        }
+
+        if ($paymentMethod === PaymentMethod::BankTransfer && $paymentService->isVietQrConfigured()) {
+            $this->sendInvoice($order, $customer->Email);
+
+            return redirect()->route('payment.qr', $order->OrderID)
+                ->with('Success', "Đặt hàng thành công (#{$order->OrderID}). Vui lòng quét mã VietQR để thanh toán.");
+        }
+
         $message = $order->isPaid()
             ? "Thanh toán thành công. Mã đơn hàng #{$order->OrderID}."
             : "Đặt hàng thành công. Mã đơn hàng #{$order->OrderID}.";
 
+        // Gửi email sau khi commit để không giữ khóa tồn kho lâu và tránh gửi hóa đơn nếu transaction rollback.
         $message .= $this->sendInvoice($order, $customer->Email)
             ? " Hóa đơn đã được gửi tới email {$customer->Email}."
             : ' Chưa gửi được email hóa đơn, bạn có thể xem chi tiết tại Đơn hàng của tôi.';
@@ -295,10 +365,7 @@ class CartController extends Controller
         return redirect()->route('order.index')->with('Success', $message);
     }
 
-    /**
-     * Gửi email hóa đơn. Lỗi gửi mail (sai cấu hình SMTP, mất mạng...) chỉ được ghi log,
-     * không làm hỏng đơn hàng đã đặt thành công.
-     */
+    /** Lỗi gửi mail chỉ ghi log, không làm hỏng đơn hàng đã đặt. */
     private function sendInvoice(Order $order, ?string $email): bool
     {
         if (blank($email) || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
@@ -306,6 +373,7 @@ class CartController extends Controller
         }
 
         try {
+            // fresh() đọc lại đơn từ DB để có đủ các cột do DB/PaymentService ghi (PaymentStatus, PaidAt, TransactionCode...).
             Mail::to($email)->send(new OrderInvoiceMail($order->fresh()));
 
             return true;

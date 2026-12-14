@@ -11,7 +11,6 @@
 @endsection
 
 @section('content')
-    <!-- Section đầu trang với ảnh và liên kết -->
     <section id="banner-header" class="position-relative">
         <div class="container-fluid p-0">
             <div class="row">
@@ -35,7 +34,6 @@
         </div>
     </section>
 
-    <!-- Section Giới thiệu -->
     <section id="about-us" class="padding-large">
         <div class="container">
             <div class="row align-items-center justify-content-between">
@@ -59,7 +57,6 @@
         </div>
     </section>
 
-    <!-- Section Sản phẩm nổi bật -->
     <section id="featured-products" class="product-store position-relative py-5 ">
         <div class="container">
             <div class="row">
@@ -89,7 +86,6 @@
         </div>
     </section>
 
-    <!-- Section Dịch vụ công ty -->
     <section id="company-services" class="py-5 border-top border-bottom">
         <div class="container-fluid">
             <div class="row">

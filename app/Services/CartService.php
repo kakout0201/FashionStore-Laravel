@@ -11,11 +11,6 @@ use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-/**
- * Port các hàm GetOrCreateCart, UpdateCartSession (CartController.cs)
- * và MergeGuestCartToUserCart (AccountController.cs).
- * Giỏ hàng lưu trong DB; khách chưa đăng nhập được nhận diện bằng cookie CartToken.
- */
 class CartService
 {
     public const COOKIE = 'CartToken';
@@ -52,7 +47,6 @@ class CartService
         return $cart;
     }
 
-    /** Giỏ hiện tại nếu đã có (không tạo mới, tránh sinh giỏ rỗng khi chỉ xem trang). */
     public function currentCart(): ?Cart
     {
         $customerId = CustomerSession::id();
@@ -62,6 +56,9 @@ class CartService
             : $this->findGuestCart();
     }
 
+    /**
+     * Thêm whereNull('CustomerID') để token của giỏ đã gắn tài khoản không dùng được như giỏ khách.
+     */
     public function findGuestCart(): ?Cart
     {
         $token = request()->cookie(self::COOKIE);
@@ -73,7 +70,9 @@ class CartService
         return Cart::where('CartToken', $token)->whereNull('CustomerID')->first();
     }
 
-    /** @return Collection<int, CartItem> */
+    /**
+     * @return Collection<int, CartItem>
+     */
     public function items(?Cart $cart): Collection
     {
         if ($cart === null) {
@@ -81,18 +80,16 @@ class CartService
         }
 
         return $cart->cartItems()
-            ->with(['productVariant.product.productImages', 'productVariant.color', 'productVariant.size'])
+            ->with(['productVariant.product.productImages', 'productVariant.product.category', 'productVariant.color', 'productVariant.size'])
             ->orderBy('CartItemID')
             ->get();
     }
 
-    /** Bản gốc giảm 30% vào ngày trùng tháng (1/1, 2/2, ..., 12/12). */
     public function discountPercentToday(): int
     {
         return now()->day === now()->month ? 30 : 0;
     }
 
-    /** Gộp giỏ của khách vãng lai vào giỏ của tài khoản vừa đăng nhập, cộng dồn số lượng nếu trùng biến thể. */
     public function mergeGuestCartIntoCustomer(int $customerId): void
     {
         $guestCart = $this->findGuestCart();
@@ -132,7 +129,6 @@ class CartService
         $this->refreshSession(Cart::where('CustomerID', $customerId)->first());
     }
 
-    /** Đồng bộ session "Cart" (dùng cho badge trên header) theo giỏ trong DB. */
     public function refreshSession(?Cart $cart): void
     {
         if ($cart === null) {

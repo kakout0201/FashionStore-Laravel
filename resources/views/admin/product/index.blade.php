@@ -3,14 +3,12 @@
 @section('title', 'Quản lý Sản phẩm')
 
 @section('content')
-    <!-- Breadcrumb -->
     <div class="breadcrumb">
         <a href="{{ route('admin.dashboard.index') }}">Dashboard</a>
         <span class="breadcrumb-separator">/</span>
         <span>Sản phẩm</span>
     </div>
 
-    <!-- Content -->
     <div class="content-area">
         <div class="d-flex justify-content-between align-items-center mb-6">
             <div>
@@ -26,14 +24,13 @@
             </a>
         </div>
 
-        <!-- Filters -->
         <div class="card mb-6">
             <div class="card-header">
                 <h3 class="card-title">Tìm kiếm & Lọc</h3>
             </div>
             <div class="card-content">
                 <form method="get" action="{{ route('admin.product.index') }}" id="filterForm">
-                    <div class="grid grid-cols-3">
+                    <div class="grid grid-cols-4" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;">
                         <input name="search" type="search" id="searchInput" class="form-control"
                                placeholder="Tìm kiếm theo tên sản phẩm..." value="{{ $search }}">
 
@@ -49,6 +46,12 @@
                             <option value="true" @selected($status === 'true')>Còn hàng</option>
                             <option value="false" @selected($status === 'false')>Hết hàng</option>
                         </select>
+
+                        <select name="stock" id="stockFilter" class="form-control">
+                            <option value="">Tất cả tồn kho</option>
+                            <option value="low" @selected(($stock ?? '') === 'low')>Sắp hết hàng (≤ {{ $lowStockThreshold ?? 5 }})</option>
+                            <option value="out" @selected(($stock ?? '') === 'out')>Có biến thể hết hàng (0)</option>
+                        </select>
                     </div>
                     <button type="submit" class="btn btn-primary btn-sm mt-3">Lọc</button>
                     <a href="{{ route('admin.product.index') }}" class="btn btn-outline btn-sm mt-3">Xóa bộ lọc</a>
@@ -56,7 +59,6 @@
             </div>
         </div>
 
-        <!-- Bulk Actions Bar -->
         <div id="bulkActionsBar" class="card mb-6 hidden" style="background-color: var(--accent);">
             <div class="card-content">
                 <div class="d-flex flex-column gap-3">
@@ -80,7 +82,6 @@
             </div>
         </div>
 
-        <!-- Products Table -->
         <div class="card">
             <div class="card-content" style="padding: 0;">
                 <div class="table-container">
@@ -114,7 +115,14 @@
                                 </td>
                                 <td>{{ $product->category?->CategoryName }}</td>
                                 <td><strong>{{ n0($product->BasePrice) }} đ</strong></td>
-                                <td>{{ (int) $product->total_stock }}</td>
+                                <td>
+                                    {{ (int) $product->total_stock }}
+                                    @if (($product->low_stock_count ?? 0) > 0)
+                                        <span class="badge bg-warning text-dark ms-1" title="Số biến thể có tồn kho ≤ {{ $lowStockThreshold ?? 5 }}">
+                                            {{ $product->low_stock_count }} sắp hết
+                                        </span>
+                                    @endif
+                                </td>
                                 <td>
                                     <button type="button" class="badge badge-{{ $product->IsActive ? 'success' : 'danger' }} border-0"
                                             title="Bấm để đổi trạng thái"

@@ -78,8 +78,6 @@ class CartCheckoutTest extends TestCase
         ];
     }
 
-    // ===== Giỏ hàng =====
-
     public function test_empty_cart_page_does_not_create_cart(): void
     {
         $this->get('/Cart/Index')->assertOk()->assertSee('Giỏ hàng trống');
@@ -102,7 +100,6 @@ class CartCheckoutTest extends TestCase
         $this->assertSame(2, CartItem::where('CartID', $cart->CartID)->where('VariantID', $variant->VariantID)->value('Quantity'));
         $this->assertSame([['ProductID' => $variant->ProductID, 'VariantID' => $variant->VariantID, 'Quantity' => 2]], session('Cart'));
 
-        // Lần sau cùng cookie: cộng dồn vào đúng giỏ
         $this->withCookie(CartService::COOKIE, $cart->CartToken);
         $this->addToCart($variant, 1);
         $this->assertSame(3, CartItem::where('CartID', $cart->CartID)->where('VariantID', $variant->VariantID)->value('Quantity'));
@@ -168,8 +165,6 @@ class CartCheckoutTest extends TestCase
         $this->assertSame(0, CartItem::where('CartID', $cart->CartID)->count());
         $this->assertSame([], session('Cart'));
     }
-
-    // ===== Checkout =====
 
     public function test_checkout_requires_login_and_items(): void
     {
@@ -301,8 +296,6 @@ class CartCheckoutTest extends TestCase
         $this->assertStringContainsString('đã ngừng kinh doanh', implode(' ', session('errors')->all()));
     }
 
-    // ===== Đơn hàng =====
-
     private function createOrderFor(Customer $customer, string $status, int $quantity = 2): Order
     {
         $variant = $this->variantWithStock();
@@ -357,7 +350,6 @@ class CartCheckoutTest extends TestCase
             'OrderID' => $order->OrderID, 'OldStatus' => 'Processing', 'NewStatus' => 'Cancelled', 'ChangedBy' => 'nguyenvana',
         ]);
 
-        // Hủy lần 2: không hoàn kho thêm
         $this->asCustomer()->post("/Order/Cancel/{$order->OrderID}")->assertSessionHas('Error');
         $this->assertSame($variant->Stock + 2, $variant->fresh()->Stock);
     }
@@ -377,8 +369,6 @@ class CartCheckoutTest extends TestCase
 
         $this->asCustomer()->post('/Order/Cancel/999999')->assertSessionHas('Error', 'Đơn hàng không tồn tại.');
     }
-
-    // ===== Thống kê =====
 
     public function test_thongke_index_and_details(): void
     {

@@ -21,7 +21,6 @@
 </head>
 <body>
 <div class="admin-layout">
-    <!-- Sidebar -->
     <aside class="sidebar">
         <div class="sidebar-header">
             <h2>Trang quản lý</h2>
@@ -59,6 +58,13 @@
                 </svg>
                 Đơn hàng
             </a>
+            <a href="{{ route('admin.voucher.index') }}" class="{{ $navClass('voucher') }}" data-page="vouchers">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+                    <line x1="7" y1="7" x2="7.01" y2="7"></line>
+                </svg>
+                Mã giảm giá
+            </a>
             @if ($currentUser?->RoleID === \App\Models\Role::ADMIN)
                 <a href="{{ route('admin.user.index') }}" class="{{ $navClass('user') }}" data-page="user">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -95,9 +101,7 @@
             </a>
         </nav>
     </aside>
-    <!-- Main Content -->
     <div class="main-content">
-        <!-- Top Navbar -->
         <header class="top-navbar">
             <button id="menuToggle" class="btn btn-icon btn-outline" type="button">
                 <svg style="width: 20px; height: 20px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -121,7 +125,6 @@
 <script>
     $.ajaxSetup({ headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') } });
 
-    // Chèn chuỗi vào HTML an toàn khi dựng bảng bằng JavaScript
     function escapeHtml(value) {
         return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }

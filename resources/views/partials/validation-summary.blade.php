@@ -1,4 +1,3 @@
-{{-- Tương đương @Html.ValidationSummary --}}
 @if ($errors->any())
     <div class="{{ $class ?? 'text-danger' }}">
         <ul class="mb-3 ps-3">

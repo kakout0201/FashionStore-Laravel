@@ -24,7 +24,6 @@ class FoundationTest extends TestCase
     {
         parent::setUp();
 
-        // Trang tạm để render layout khách hàng cùng thẻ sản phẩm
         Route::middleware('web')->get('/__layout-smoke', function () {
             return Blade::render(
                 "@extends('layouts.app') @section('title', 'Smoke') @section('content')"

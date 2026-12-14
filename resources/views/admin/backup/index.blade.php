@@ -4,7 +4,6 @@
 
 @section('styles')
     <style>
-        /* Dùng lại biến màu của dashboard.css để giữ chung phong cách trang quản trị */
         .stat-grid {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
@@ -121,7 +120,6 @@
             <div class="note-box is-danger mb-6">{{ $directoryError }}</div>
         @endif
 
-        <!-- Thống kê nhanh -->
         <div class="stat-grid mb-6">
             <div class="stat-card">
                 <div class="stat-label">Số bản sao lưu</div>
@@ -152,7 +150,6 @@
         </div>
 
         <div class="backup-columns mb-6">
-            <!-- Cột trái: sao lưu -->
             <div class="d-flex flex-column gap-4">
                 <div class="card">
                     <div class="card-header">
@@ -229,7 +226,6 @@
                 </div>
             </div>
 
-            <!-- Cột phải: khôi phục -->
             <div class="card danger-card">
                 <div class="card-header">
                     <h3 class="card-title text-danger">Khôi phục từ file</h3>
@@ -256,7 +252,6 @@
             </div>
         </div>
 
-        <!-- Danh sách bản sao lưu -->
         <div class="card">
             <div class="card-header">
                 <h3 class="card-title">Các bản sao lưu ({{ $files->count() }})</h3>

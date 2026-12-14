@@ -9,14 +9,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
-/**
- * REST API quản lý danh mục cho khu Admin (/api/admin/categories).
- * Dùng chung session đăng nhập với trang web (middleware web + admin).
- * Mọi phản hồi có dạng {success, message, data}.
- */
 class CategoryController extends Controller
 {
-    /** GET /api/admin/categories?search= */
     public function index(Request $request): JsonResponse
     {
         $search = trim((string) $request->query('search'));
@@ -31,7 +25,6 @@ class CategoryController extends Controller
         return $this->respond(true, 'Lấy danh sách danh mục thành công.', $categories->map(fn (Category $c) => $this->toArray($c))->values());
     }
 
-    /** GET /api/admin/categories/{id} */
     public function show(int $id): JsonResponse
     {
         $category = Category::with('categoryGroup')->withCount('products')->find($id);
@@ -43,7 +36,6 @@ class CategoryController extends Controller
         return $this->respond(true, 'Lấy thông tin danh mục thành công.', $this->toArray($category));
     }
 
-    /** POST /api/admin/categories */
     public function store(Request $request): JsonResponse
     {
         $data = $this->validated($request);
@@ -57,7 +49,6 @@ class CategoryController extends Controller
         return $this->respond(true, 'Thêm danh mục thành công.', $this->toArray($this->reload($category)), 201);
     }
 
-    /** PUT /api/admin/categories/{id} */
     public function update(Request $request, int $id): JsonResponse
     {
         $category = Category::find($id);
@@ -77,7 +68,6 @@ class CategoryController extends Controller
         return $this->respond(true, 'Cập nhật danh mục thành công.', $this->toArray($this->reload($category)));
     }
 
-    /** DELETE /api/admin/categories/{id} */
     public function destroy(int $id): JsonResponse
     {
         $category = Category::withCount('products')->find($id);
@@ -95,7 +85,6 @@ class CategoryController extends Controller
         return $this->respond(true, 'Xóa danh mục thành công.', ['CategoryID' => $id]);
     }
 
-    /** GET /api/admin/category-groups */
     public function groups(): JsonResponse
     {
         $groups = CategoryGroup::orderBy('GroupID')->get(['GroupID', 'GroupName']);
@@ -103,7 +92,6 @@ class CategoryController extends Controller
         return $this->respond(true, 'Lấy danh sách nhóm danh mục thành công.', $groups);
     }
 
-    /** Kiểm tra dữ liệu như bản web cũ; lỗi trả 422 với thông báo đầu tiên trong message. */
     private function validated(Request $request, ?Category $ignore = null): array|JsonResponse
     {
         $input = [

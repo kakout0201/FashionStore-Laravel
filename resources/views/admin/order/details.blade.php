@@ -17,7 +17,6 @@
         $canChange = $status && $status->allowedTransitions() !== [];
     @endphp
 
-    <!-- Breadcrumb -->
     <div class="breadcrumb">
         <a href="{{ route('admin.dashboard.index') }}">Dashboard</a>
         <span class="breadcrumb-separator">/</span>
@@ -41,6 +40,16 @@
                 </div>
             </div>
             <div class="d-flex gap-2">
+                @if (! $order->isPaid() && $status !== OrderStatus::Cancelled)
+                    <form method="post" action="{{ route('admin.order.mark-paid', $order->OrderID) }}"
+                          onsubmit="return confirm('Xác nhận đơn hàng #{{ $order->OrderID }} đã thanh toán?');">
+                        @csrf
+                        <button type="submit" class="btn btn-success">Xác nhận đã thanh toán</button>
+                    </form>
+                @endif
+                <a href="{{ route('admin.order.invoice', $order->OrderID) }}" class="btn btn-outline">
+                    Tải hóa đơn PDF
+                </a>
                 <button type="button" class="btn btn-outline" onclick="window.print()">
                     <svg style="width: 16px; height: 16px; margin-right: 0.5rem;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <polyline points="6 9 6 2 18 2 18 9"></polyline>
@@ -56,9 +65,7 @@
         </div>
 
         <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem;">
-            <!-- Left Column -->
             <div style="display: flex; flex-direction: column; gap: 1.5rem;">
-                <!-- Status Timeline (lấy từ bảng OrderStatusHistory) -->
                 <div class="card">
                     <div class="card-header">
                         <div class="d-flex justify-content-between align-items-center">
@@ -141,7 +148,6 @@
                     </div>
                 </div>
 
-                <!-- Products -->
                 <div class="card">
                     <div class="card-header">
                         <h3 class="card-title">Sản phẩm</h3>
@@ -225,7 +231,6 @@
                 </div>
             </div>
 
-            <!-- Right Column -->
             <div style="display: flex; flex-direction: column; gap: 1.5rem;">
                 <div class="card">
                     <div class="card-header">

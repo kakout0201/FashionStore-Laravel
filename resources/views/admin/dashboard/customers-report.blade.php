@@ -20,7 +20,6 @@
             </h4>
         </div>
 
-        {{-- Widget thống kê nhanh (khách đăng ký trong khoảng ngày đã chọn) --}}
         <div class="row mb-4">
             <div class="col-md-3">
                 <div class="card border-start border-primary border-4 shadow h-100 py-2">
@@ -125,7 +124,6 @@
     <script>
         const range = { fromDate: @json($fromDate), toDate: @json($toDate) };
 
-        // 1. Biểu đồ chi tiêu theo ngày
         $.getJSON(@json(route('admin.dashboard.get-customer-spending-by-day')), range, function (data) {
             new Chart(document.getElementById('spendingChart'), {
                 type: 'bar',
@@ -137,7 +135,6 @@
             });
         });
 
-        // 2. Biểu đồ tỷ lệ quay lại
         $.getJSON(@json(route('admin.dashboard.get-customer-retention')), function (data) {
             new Chart(document.getElementById('retentionChart'), {
                 type: 'doughnut',
@@ -152,7 +149,6 @@
             });
         });
 
-        // 3. Bảng Top 10 khách hàng
         $.getJSON(@json(route('admin.dashboard.get-top10-spending-customers')), function (data) {
             const html = data.map(item => `<tr>
                 <td class="fw-bold ps-3">${escapeHtml(item.Name)}</td>

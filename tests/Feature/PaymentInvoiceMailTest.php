@@ -12,9 +12,6 @@ use Illuminate\Support\Facades\Mail;
 use RuntimeException;
 use Tests\TestCase;
 
-/**
- * Thanh toán giả lập + gửi email hóa đơn khi khách đặt hàng.
- */
 class PaymentInvoiceMailTest extends TestCase
 {
     use RefreshDatabase;
@@ -119,7 +116,6 @@ class PaymentInvoiceMailTest extends TestCase
         $this->assertNull($order->TransactionCode);
         Mail::assertSent(OrderInvoiceMail::class);
 
-        // Admin chuyển đơn tới Hoàn thành => ghi nhận đã thu tiền COD
         $admin = Customer::where('RoleID', 1)->firstOrFail();
         foreach (['Processing', 'Shipped', 'Completed'] as $status) {
             $this->withSession(['CustomerID' => $admin->CustomerID])

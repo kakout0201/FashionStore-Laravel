@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::create('Colors', function (Blueprint $table) {
             $table->increments('ColorID');
             $table->string('ColorName', 50)->unique();
-            $table->string('HexCode', 7)->nullable(); // VD: #FF5733
+            $table->string('HexCode', 7)->nullable();
         });
     }
 

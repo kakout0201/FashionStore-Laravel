@@ -9,9 +9,6 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
-/**
- * Email hóa đơn gửi cho khách ngay sau khi đặt hàng (thanh toán giả lập) thành công.
- */
 class OrderInvoiceMail extends Mailable
 {
     use Queueable, SerializesModels;

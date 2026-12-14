@@ -9,7 +9,6 @@
         $remaining = max(0, $maxAdditional - $additional->count());
     @endphp
 
-    <!-- Breadcrumb -->
     <div class="breadcrumb">
         <a href="{{ route('admin.dashboard.index') }}">Dashboard</a>
         <span class="breadcrumb-separator">/</span>

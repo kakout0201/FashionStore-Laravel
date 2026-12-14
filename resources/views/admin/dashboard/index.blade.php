@@ -76,6 +76,9 @@
                         <div class="card-body">
                             <div class="text-muted small fw-bold text-uppercase">Sản Phẩm</div>
                             <h4 class="fw-bold mt-2 mb-0">{{ $totalProducts }}</h4>
+                            @if ($lowStockCount > 0)
+                                <div class="small text-danger mt-1">{{ $lowStockCount }} biến thể sắp/hết hàng (≤ {{ $lowStockThreshold }})</div>
+                            @endif
                         </div>
                     </div>
                 </a>
@@ -96,6 +99,57 @@
                 </div>
             </div>
         </div>
+
+        @if ($lowStockVariants->isNotEmpty())
+            <div class="row mt-4">
+                <div class="col-12">
+                    <div class="card shadow-sm border-0">
+                        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                            <h6 class="m-0 fw-bold text-danger">
+                                <i class="fas fa-exclamation-triangle me-2"></i>Cảnh báo tồn kho thấp (≤ {{ $lowStockThreshold }})
+                            </h6>
+                            <a href="{{ route('admin.product.index', ['stock' => 'low']) }}" class="btn btn-sm btn-outline-danger">
+                                Xem tất cả sản phẩm sắp hết
+                            </a>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-sm table-hover mb-0 align-middle">
+                                    <thead class="table-light">
+                                    <tr>
+                                        <th class="ps-3">Sản phẩm</th>
+                                        <th>Phân loại</th>
+                                        <th>SKU</th>
+                                        <th class="text-end">Tồn kho</th>
+                                        <th class="text-end pe-3">Thao tác</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    @foreach ($lowStockVariants as $variant)
+                                        <tr>
+                                            <td class="ps-3 fw-semibold">{{ $variant->product?->ProductName }}</td>
+                                            <td>{{ $variant->color?->ColorName ?? 'N/A' }} / {{ $variant->size?->SizeName ?? 'N/A' }}</td>
+                                            <td><code>{{ $variant->SKU }}</code></td>
+                                            <td class="text-end">
+                                                <span class="badge {{ $variant->Stock <= 0 ? 'bg-danger' : 'bg-warning text-dark' }}">
+                                                    {{ $variant->Stock }}
+                                                </span>
+                                            </td>
+                                            <td class="text-end pe-3">
+                                                <a href="{{ route('admin.product.edit', $variant->ProductID) }}" class="btn btn-sm btn-outline-primary">
+                                                    Cập nhật kho
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        @endif
 
     </div>
 @endsection

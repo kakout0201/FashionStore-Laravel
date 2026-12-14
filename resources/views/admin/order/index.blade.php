@@ -3,7 +3,6 @@
 @section('title', 'Quản lý Đơn hàng')
 
 @section('content')
-    <!-- Breadcrumb -->
     <div class="breadcrumb">
         <a href="{{ route('admin.dashboard.index') }}">Dashboard</a>
         <span class="breadcrumb-separator">/</span>
@@ -18,7 +17,6 @@
             </div>
         </div>
 
-        <!-- Filters -->
         <div class="card mb-6">
             <div class="card-header">
                 <h3 class="card-title">Tìm kiếm & Lọc</h3>
@@ -44,7 +42,6 @@
             </div>
         </div>
 
-        <!-- Statistics (toàn bộ đơn hàng) -->
         <div class="grid mb-6" style="grid-template-columns: repeat(5, 1fr);">
             @foreach (\App\Enums\OrderStatus::cases() as $option)
                 <a class="card text-decoration-none text-reset" href="{{ route('admin.order.index', ['status' => $option->value]) }}">
@@ -56,7 +53,6 @@
             @endforeach
         </div>
 
-        <!-- Bulk Actions Bar -->
         <div id="bulkActionsBar" class="card mb-6 hidden" style="background-color: var(--accent);">
             <div class="card-content">
                 <div class="d-flex align-items-center gap-3" style="flex-wrap: wrap;">
@@ -70,7 +66,6 @@
             </div>
         </div>
 
-        <!-- Orders Table -->
         <div class="card">
             <div class="card-content" style="padding: 0;">
                 <div class="table-container">

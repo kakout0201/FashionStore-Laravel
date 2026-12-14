@@ -8,7 +8,6 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Lưu giá và % giảm giá tại thời điểm mua
         Schema::create('OrderDetails', function (Blueprint $table) {
             $table->increments('OrderDetailID');
             $table->unsignedInteger('OrderID')->nullable();

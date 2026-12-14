@@ -9,10 +9,6 @@ use App\Models\OrderStatusHistory;
 use App\Models\ProductVariant;
 use Throwable;
 
-/**
- * Port từ Services/OrderService.cs.
- * Các hàm thay đổi tồn kho nên được gọi bên trong DB::transaction() ở controller.
- */
 class OrderService
 {
     public function canChangeStatus(OrderStatus|string|null $fromStatus, OrderStatus|string|null $toStatus): bool
@@ -40,7 +36,7 @@ class OrderService
     }
 
     /**
-     * Trừ tồn kho theo từng dòng giỏ hàng (khóa dòng để tránh bán vượt tồn kho).
+     * Phải gọi trong DB::transaction(): khóa dòng bằng lockForUpdate() để tránh race condition bán vượt tồn kho.
      *
      * @param iterable<object|array{VariantID:int, Quantity:int}> $cartItems
      *
@@ -79,7 +75,7 @@ class OrderService
                 'Note' => $note,
             ]);
         } catch (Throwable $e) {
-            // Bản gốc bỏ qua lỗi ghi lịch sử để không chặn việc đổi trạng thái; ở đây ghi log lại
+            // Không để lỗi ghi lịch sử làm gián đoạn luồng đổi trạng thái
             report($e);
         }
     }
@@ -90,7 +86,7 @@ class OrderService
             return;
         }
 
-        // Đơn COD: khách trả tiền khi nhận hàng nên ghi nhận đã thanh toán khi đơn hoàn thành
+        // Đơn COD được ghi nhận đã thanh toán khi hoàn thành
         app(PaymentService::class)->markPaid($order);
     }
 
@@ -100,7 +96,6 @@ class OrderService
             return;
         }
 
-        // Hoàn lại tồn kho. Đơn COD vẫn giữ trạng thái chưa thanh toán.
         $this->restoreStock($order);
     }
 
