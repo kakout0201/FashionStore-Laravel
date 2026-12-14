@@ -13,10 +13,7 @@
                 <a href="{{ route('product.details', $product->ProductID) }}">{{ $product->ProductName }}</a>
             </h3>
             @if ($product->category)
-                <div class="small text-muted mb-1">
-                    Danh mục:
-                    <a href="{{ route('product.index', ['catId' => $product->CategoryID]) }}">{{ $product->category->CategoryName }}</a>
-                </div>
+              
             @endif
             @if (($product->reviews_count ?? 0) > 0)
                 <div class="small mb-1 d-flex align-items-center gap-1">

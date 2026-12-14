@@ -116,9 +116,6 @@
                                                         <div class="text-dark">
                                                             Size: {{ $variant?->size?->SizeName }}
                                                         </div>
-                                                        <div >
-                                                {{ $product?->category?->CategoryName }}
-                                            </div>
                                                         {{-- Cảnh báo sớm các dòng không đặt được (ngừng bán / vượt tồn kho); checkoutPost vẫn kiểm tra lại --}}
                                                         @if ($product && ! $product->IsActive)
                                                             <div class="text-danger">Sản phẩm đã ngừng kinh doanh</div>
