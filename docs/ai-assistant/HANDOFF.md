@@ -18,7 +18,9 @@ Các nhánh nối tiếp nhau, merge theo đúng thứ tự.
 |---|---|---|---|
 | 0. SPEC | `docs/ai-assistant-spec` | https://github.com/kakout0201/FashionStore-Laravel/pull/1 | Chờ merge |
 | 1. Docker, CI, dọn repo | `feat/ai-infra` | https://github.com/kakout0201/FashionStore-Laravel/pull/2 | CI xanh. CI đỏ lần đầu vì container thiếu `SESSION_DRIVER`/`CACHE_STORE` khi không có `.env`, đã sửa |
-| 3. Dữ liệu demo | `feat/ai-data` | (đang mở) | Test local xanh |
+| 3. Dữ liệu demo | `feat/ai-data` | https://github.com/kakout0201/FashionStore-Laravel/pull/3 | CI xanh |
+| 4a. API nội bộ, tìm kiếm lai, agent, guard | `feat/ai-tools` | https://github.com/kakout0201/FashionStore-Laravel/pull/4 | CI xanh |
+| 4b. Proxy SSE, khung chat, E2E trong Docker | `feat/ai-chat` | https://github.com/kakout0201/FashionStore-Laravel/pull/5 | Test local và E2E Docker xanh |
 | 2. Thử Vercel và TiDB | | | **Bị chặn**: cần chủ dự án tạo tài khoản |
 
 ## Chủ dự án đã chốt
