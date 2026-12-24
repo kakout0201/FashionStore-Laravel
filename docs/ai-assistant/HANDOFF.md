@@ -22,7 +22,7 @@ Nhánh: `docs/ai-assistant-spec`
 |---|---|
 | Chi phí | 0 đồng, phục vụ portfolio, không thương mại |
 | LLM | Gemini Flash miễn phí. Có mong muốn tự train, SPEC mục 9 đề xuất fine-tune embedding |
-| Dữ liệu | Tìm nguồn trước, sau đó bổ sung. SPEC mục 8 là đề xuất, chờ duyệt |
+| Dữ liệu | **Đã duyệt SPEC mục 8 (2026-12-24)**: thêm 40 sản phẩm (tổng 60), khoảng 120 review mô phỏng, 5 voucher, lịch sử trạng thái đơn. Thực hiện ở PR 3 |
 | Deploy | Muốn dùng Vercel. SPEC mục 10 là đề xuất, chờ duyệt |
 | PR | Vào `origin/main`, Claude không tự merge |
 

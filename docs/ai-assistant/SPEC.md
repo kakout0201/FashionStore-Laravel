@@ -218,7 +218,7 @@ Chấm bằng luật, không dùng LLM chấm LLM. Con số trong README là k�
 
 Lưu ý: nhãn MIT do người đăng Kaggle gắn. Ảnh trong đó có vẻ lấy từ một sàn bán hàng, người đăng chưa chắc có quyền với ảnh. Vì vậy shop không hiển thị ảnh từ bộ này. Không tìm thấy bộ review thời trang tiếng Việt nào có giấy phép rõ ràng cho phép đăng lại.
 
-### 8.2 Dữ liệu sẽ bổ sung
+### 8.2 Dữ liệu sẽ bổ sung (chủ dự án đã duyệt 2026-12-24)
 
 - **40 sản phẩm mới, tổng 60**, trong 14 danh mục hiện có. Chọn ảnh trước rồi mô tả theo ảnh, để màu và kiểu dáng khớp ảnh. Lưu link nguồn và tác giả từng ảnh.
 - Viết lại mô tả 20 sản phẩm cũ: chất liệu, dáng, dịp mặc, mùa, cách phối. Không đổi giá, tên và ID.
