@@ -54,7 +54,12 @@ jobs:
           cache: pip
           cache-dependency-path: ai-service/requirements*.txt
       - run: pip install -r requirements-dev.txt
-      - run: pytest
+      - uses: actions/cache@v6
+        with:
+          path: ai-service/models
+          key: model-${{ hashFiles('ai-service/get_model.py') }}
+      - run: python get_model.py
+      - run: pytest -s
 
   docker:
     runs-on: ubuntu-latest

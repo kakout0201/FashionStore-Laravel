@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'customer.auth' => \App\Http\Middleware\CustomerAuthenticate::class,
             'admin' => \App\Http\Middleware\AdminAuthorize::class,
+            'ai.internal' => \App\Http\Middleware\AiInternal::class,
             'admin.only' => \App\Http\Middleware\AdminOnly::class,
         ]);
     })

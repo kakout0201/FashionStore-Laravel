@@ -15,6 +15,12 @@ services:
 
   ai:
     build: ./ai-service
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      LARAVEL_INTERNAL_URL: http://web:8080
+      # Giá trị mặc định chỉ dành cho máy cá nhân. Đưa lên mạng thì phải đặt secret riêng.
+      AI_INTERNAL_SECRET: ${AI_INTERNAL_SECRET:-fashionstore_local}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
       interval: 5s
@@ -44,6 +50,8 @@ services:
       DB_USERNAME: root
       DB_PASSWORD: fashionstore_local
       AUTO_MIGRATE: "true"
+      AI_SERVICE_URL: http://ai:8000
+      AI_INTERNAL_SECRET: ${AI_INTERNAL_SECRET:-fashionstore_local}
     depends_on:
       mysql:
         condition: service_healthy

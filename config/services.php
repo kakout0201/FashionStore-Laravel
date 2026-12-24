@@ -51,6 +51,13 @@ return [
         'template' => env('VIETQR_TEMPLATE', 'compact2'),
     ],
 
+    // Trợ lý mua sắm (ai-service)
+    'ai' => [
+        'url' => rtrim((string) env('AI_SERVICE_URL', 'http://127.0.0.1:8100'), '/'),
+        'secret' => env('AI_INTERNAL_SECRET'),
+        'daily_limit' => (int) env('AI_DAILY_LIMIT', 400),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
