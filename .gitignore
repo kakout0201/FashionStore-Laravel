@@ -24,3 +24,7 @@ Homestead.yaml
 Thumbs.db
 
 /graphify-out/
+
+__pycache__/
+.pytest_cache/
+/ai-service/.venv/
