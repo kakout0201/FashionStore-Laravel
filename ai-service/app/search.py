@@ -26,6 +26,7 @@ def words(text: str) -> set[str]:
 
 class Embedder:
     def __init__(self, model_dir: str = MODEL_DIR):
+        os.environ["ORT_DISABLE_TELEMETRY"] = "1"  # Mặc định onnxruntime gửi số liệu về Microsoft.
         import onnxruntime
         from tokenizers import Padding, Tokenizer, Truncation
 
