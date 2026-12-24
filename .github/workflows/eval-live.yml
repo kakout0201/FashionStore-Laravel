@@ -1,0 +1,30 @@
+name: Eval live
+
+# Tốn quota Gemini nên chỉ chạy tay, và key không bao giờ tới tay PR lạ.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ai-service
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt && python get_model.py
+      - run: python -m evals.run_live
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: live-result
+          path: ai-service/evals/live_result.json
