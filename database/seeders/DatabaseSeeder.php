@@ -48,5 +48,10 @@ class DatabaseSeeder extends Seeder
             UPDATE ProductVariants
             SET SKU = CONCAT('P', LPAD(ProductID, 4, '0'), '-', LPAD(ColorID, 2, '0'), LPAD(SizeID, 2, '0'))
         ");
+
+        // Test cũ dựa trên đúng 20 sản phẩm gốc, test cần dữ liệu demo thì tự gọi DemoDataSeeder.
+        if (! app()->environment('testing')) {
+            $this->call(DemoDataSeeder::class);
+        }
     }
 }

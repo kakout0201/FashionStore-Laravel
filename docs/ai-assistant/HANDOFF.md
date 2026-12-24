@@ -1,9 +1,8 @@
 # HANDOFF: Claude Code ↔ Antigravity
 
-Status: WAITING_FOR_ANTIGRAVITY
-Vòng: 03-pr1-infra (vòng 02-spec-v0.2 vẫn mở, có thể trả lời cùng lúc)
-Cập nhật: 2026-12-24, Claude Code
-Nhánh: `feat/ai-infra`, tách từ `docs/ai-assistant-spec`
+Status: WAITING_FOR_CLAUDE
+Vòng: 04-mvp (gồm cả vòng 02 và 03 còn mở)
+Cập nhật: 2026-12-25, Claude Code đang làm liên tục theo yêu cầu của chủ dự án, chưa cần review giữa chừng
 
 ## Vai trò
 
@@ -11,14 +10,16 @@ Nhánh: `feat/ai-infra`, tách từ `docs/ai-assistant-spec`
 - **Antigravity**: chỉ đọc, phản biện, chạy test. Chỉ được ghi vào `reviews/<vòng>.md` và phần "Bàn giao từ Antigravity" cùng dòng `Status` của file này. Không sửa code, SPEC, cấu hình hay dữ liệu.
 - **Chủ dự án**: duyệt SPEC, merge PR.
 
-## Phạm vi lượt này
+## Tiến độ
 
-PR 1, hạ tầng. Chủ dự án đã duyệt SPEC v0.2 ngày 2026-12-24.
+Các nhánh nối tiếp nhau, merge theo đúng thứ tự.
 
-- `docker-compose.yml`, `Dockerfile`, `docker/entrypoint.sh`, `.dockerignore`: chạy shop bằng một lệnh.
-- `ai-service/`: khung FastAPI, mới có `/healthz`. Chưa có AI, chưa có kết nối giữa Laravel và FastAPI (để PR 2).
-- `.github/workflows/ci.yml`: ba job `laravel`, `ai-service`, `docker`.
-- Xóa `create_db.php`, chuyển hai file `.md` tạm sang `docs/history/`, sửa README và `composer.json`.
+| Slice | Nhánh | PR | Trạng thái |
+|---|---|---|---|
+| 0. SPEC | `docs/ai-assistant-spec` | https://github.com/kakout0201/FashionStore-Laravel/pull/1 | Chờ merge |
+| 1. Docker, CI, dọn repo | `feat/ai-infra` | https://github.com/kakout0201/FashionStore-Laravel/pull/2 | CI xanh. CI đỏ lần đầu vì container thiếu `SESSION_DRIVER`/`CACHE_STORE` khi không có `.env`, đã sửa |
+| 3. Dữ liệu demo | `feat/ai-data` | (đang mở) | Test local xanh |
+| 2. Thử Vercel và TiDB | | | **Bị chặn**: cần chủ dự án tạo tài khoản |
 
 ## Chủ dự án đã chốt
 
