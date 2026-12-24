@@ -28,6 +28,7 @@
     <link rel="stylesheet" href="{{ asset('Content/css/bootstrap.css') }}">
     <link rel="stylesheet" href="{{ asset('Content/css/style.css') }}">
     <link rel="stylesheet" href="{{ asset('Content/css/toast.css') }}">
+    <link rel="stylesheet" href="{{ asset('Content/css/chatbox.css') }}">
 
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@9/swiper-bundle.min.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css"
@@ -357,6 +358,8 @@
     <script type="text/javascript" src="{{ asset('Scripts/bootstrap.bundle.min.js') }}"></script>
     <script type="text/javascript" src="{{ asset('Content/js/plugins.js') }}"></script>
     <script type="text/javascript" src="{{ asset('Content/js/script.js') }}"></script>
+    @include('partials.chatbox')
+    <script src="{{ asset('Content/js/chatbox.js') }}"></script>
     @include('partials.toast')
     @yield('scripts')
 

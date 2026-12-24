@@ -1,6 +1,6 @@
 # SPEC: AI Shopping Assistant cho FashionStore
 
-- Phiên bản: 0.2 (2026-12-24), đã xử lý góp ý vòng 01 của Antigravity, chủ dự án đã duyệt
+- Phiên bản: 0.3 (2026-12-25). Bản 0.2 đã được chủ dự án duyệt. Bản 0.3 chỉ ghi lại các chỗ đổi khi làm, xem mục 14
 - Chủ sở hữu tài liệu: Claude Code
 - Trạng thái code: xem bảng tiến độ trong HANDOFF.md
 
@@ -87,6 +87,7 @@ ai-service/
 | `status` | `{"text": "Đang tìm sản phẩm"}` | Hiện dòng trạng thái |
 | `delta` | `{"text": "..."}` | Nối văn bản bằng `textContent`, không dùng `innerHTML` |
 | `products` | `{"ids": [12, 7]}` | Gọi `/Chat/Products` lấy thẻ |
+| `login` | `{}` | Hiện nút đăng nhập do Laravel dựng, LLM không viết link |
 | `error` | `{"code": "...", "text": "..."}` | Hiện thông báo thân thiện |
 | `done` | `{}` | Mở lại ô nhập |
 
@@ -107,7 +108,7 @@ LLM chỉ chọn tool và điền tham số. Pydantic kiểm tra kiểu, Laravel
 
 | Tool | Tham số từ LLM | Laravel trả về | Cần đăng nhập |
 |---|---|---|---|
-| `search_products` | `query`, `group` (nam/nữ), `category`, `colors[]`, `size`, `min_price`, `max_price` | Mọi sản phẩm khớp lọc cứng, tối đa 200 | Không |
+| `search_products` | `query`, `group` (tên nhóm trong DB), `categories[]`, `colors[]`, `size`, `min_price`, `max_price` | Mọi sản phẩm khớp lọc cứng, tối đa 200 | Không |
 | `get_product_reviews` | `product_id` | Điểm trung bình, số lượt, 20 bình luận mới nhất, mỗi cái cắt 300 ký tự, không kèm tên người viết | Không |
 | `check_voucher` | `code` | Kết quả `VoucherService::preview()` trên giỏ của khách, sau ưu đãi ngày trùng tháng | Có |
 | `list_my_orders` | không có | 5 đơn mới nhất: mã, ngày, trạng thái, tổng tiền | Có |
@@ -120,7 +121,7 @@ LLM chỉ chọn tool và điền tham số. Pydantic kiểm tra kiểu, Laravel
 
 ### 5.1 Tìm kiếm lai
 
-0. Tham số `category`, `colors`, `size` của tool là enum lấy từ `facets`. LLM phải quy "áo phông" về "Áo thun", "size nhỏ" về "S". Giá trị ngoài enum bị Pydantic từ chối, không rơi xuống SQL.
+0. Tham số `group`, `categories`, `colors`, `size` của tool là enum lấy từ `facets`. LLM phải quy "áo phông" về "Áo thun", "size nhỏ" về "S". Giá trị ngoài enum bị Pydantic từ chối, không rơi xuống SQL.
 1. Laravel lọc cứng bằng SQL: `IsActive`, có **cùng một biến thể** thỏa đủ màu, size, `Stock > 0` và `Status = 'Available'`, `BasePrice` trong khoảng giá, nhóm và danh mục.
 2. FastAPI xếp hạng tập đó: gộp hạng cosine của embedding (câu hỏi có tiền tố `query: `, sản phẩm có tiền tố `passage: `, theo model card của E5) với hạng khớp từ khóa không dấu bằng Reciprocal Rank Fusion. Lấy tối đa 5.
 3. Vector sản phẩm cache trong RAM theo hash của (tên, danh mục, mô tả). Giá và tồn kho **không** cache, luôn lấy từ bước 1.
@@ -133,7 +134,7 @@ Giới hạn đã biết: tải cả tập lọc mỗi lần tìm, phù hợp d�
 | Lớp | Cơ chế | Mức bảo đảm |
 |---|---|---|
 | Thẻ sản phẩm | Trình duyệt nhận ID, Laravel dựng thẻ từ DB, bỏ qua ID không tồn tại hoặc đã ẩn | Theo cấu trúc: tên, giá, tồn kho không đi qua LLM |
-| Nhắc sản phẩm trong lời | LLM viết `[[P:12]]`, guard thay bằng tên thật. ID ngoài kết quả tool của lượt này bị xóa | Theo cấu trúc với cú pháp này |
+| Nhắc sản phẩm trong lời | LLM viết `[[P:12]]`, guard thay bằng tên thật. Câu chứa ID ngoài kết quả tool của lượt này bị bỏ cả câu | Theo cấu trúc với cú pháp này |
 | Số tiền trong lời | Guard kiểm tra từng câu trước khi phát, theo quy tắc bên dưới | Chặn số lạ và giá gán sai sản phẩm. Câu nhắc từ hai sản phẩm trở lên vẫn có thể gán chéo, eval đo |
 | Tên tự bịa viết thường | Prompt cấm, eval đo | **Chỉ giảm thiểu**, không bảo đảm |
 
@@ -143,6 +144,7 @@ Giới hạn đã biết: tải cả tập lọc mỗi lần tìm, phù hợp d�
 - Đưa mọi cách viết về số nguyên VND trước khi so: `199k`, `199.000đ`, `199000.00`, `1tr2`, `1,2 triệu`.
 - Giá sản phẩm chỉ hợp lệ khi câu đó có `[[P:id]]` và số tiền đúng bằng giá của sản phẩm ấy.
 - Số tiền khác hợp lệ khi có trong kết quả tool đơn hàng, voucher của **lượt này**, hoặc trong tin nhắn hiện tại của khách.
+- Câu có link hoặc tiền nước ngoài bị bỏ.
 - Số viết bằng chữ kèm đơn vị tiền ("hai trăm nghìn", "nửa triệu") luôn bị chặn. Prompt yêu cầu viết bằng chữ số.
 - LLM không tự cộng, nhân hay trừ tiền. Khách hỏi tổng thì bot mời xem giỏ hàng.
 - Câu vi phạm bị bỏ. Nếu không còn câu nào, bot trả lời mẫu: mời xem giá trên thẻ sản phẩm. Eval đo cả tỉ lệ câu bị bỏ nhầm.
@@ -151,7 +153,7 @@ Vì vậy cam kết "0% bịa" áp dụng cho **thẻ sản phẩm**. Phần l�
 
 ### 5.3 Thẻ sản phẩm
 
-Hiện ảnh, tên, `BasePrice`, ô chọn màu và size còn hàng, nút **Thêm vào giỏ**, link **Xem chi tiết**. Nút gửi tới `/Cart/AddToCart` hiện có, kèm CSRF. Logic kiểm tra kho giữ nguyên, chỉ thêm phản hồi JSON.
+Hiện ảnh, tên, `BasePrice`, một ô chọn gộp "màu, size" chỉ liệt kê biến thể còn hàng, nút **Thêm vào giỏ**, link **Xem chi tiết**. Nút gửi tới `/Cart/AddToCart` hiện có, kèm CSRF. Logic kiểm tra kho giữ nguyên, chỉ thêm phản hồi JSON.
 
 ## 6. Bảo mật
 
@@ -169,7 +171,7 @@ Kết quả: LLM bị lừa, hoặc kẻ tấn công có Bearer secret, vẫn kh
 |---|---|
 | IDOR đơn hàng | Danh tính lấy từ token, truy vấn luôn có `where CustomerID` |
 | Prompt injection từ khách | Tool chỉ đọc và chỉ trong phạm vi quyền của khách, nên injection thành công cũng không lấy được dữ liệu người khác |
-| Injection gián tiếp qua review, tên hoặc mô tả sản phẩm | Kết quả tool được bọc là dữ liệu. Sau khi đọc review hoặc kết quả tìm sản phẩm, lượt đó **không được gọi tool cần đăng nhập** (đơn hàng, voucher) |
+| Injection gián tiếp qua review, tên hoặc mô tả sản phẩm | Kết quả tool được bọc là dữ liệu. Sau khi đọc review hoặc kết quả tìm sản phẩm, lượt đó **không được gọi tool cần đăng nhập** (đơn hàng, voucher). Các tool LLM gọi song song trong cùng một lần trả lời vẫn chạy, vì được quyết định trước khi đọc dữ liệu đó |
 | XSS từ lời của LLM | Hiện bằng `textContent`. Link chỉ do Laravel dựng |
 | Gọi thẳng FastAPI | Service riêng tư trên Vercel, vẫn bắt buộc Bearer secret |
 | Gọi thẳng `/api/internal/ai/*` | Bearer secret, context token, rate limit. Coi như nằm trên Internet công khai |
@@ -319,3 +321,19 @@ Mỗi PR vào `origin/main`, chạy được độc lập, có review của Anti
 - Tạo API key ở Google AI Studio, tự điền vào `.env`. Không gửi key qua chat.
 - Trước PR 2: tạo tài khoản Vercel và TiDB Cloud, tự đăng nhập.
 - Trước PR 7: tài khoản Kaggle hoặc Colab, và Hugging Face.
+
+## 14. Đổi khi làm (bản 0.3)
+
+Chủ dự án yêu cầu làm liền mạch, điểm nào cần chốt thì Claude chọn phương án an toàn và đơn giản nhất.
+
+| Điểm | Đã chọn | Lý do |
+|---|---|---|
+| Slice 2 (Vercel, TiDB) | Để lại, làm sau MVP | Cần tài khoản của chủ dự án |
+| Slice 4 và 5 | Chia lại theo tầng: tool và agent, rồi proxy và giao diện, rồi eval | Yêu cầu của chủ dự án |
+| `AI_INTERNAL_SECRET` trong Docker | Có giá trị mặc định công khai cho máy cá nhân | Để một lệnh là chạy. Chạy ngoài Docker mà thiếu thì từ chối. Cổng web chỉ mở ở `127.0.0.1` |
+| Kiểm tra cả hệ thống trong CI | Gemini giả chạy như một server thật (`docker-compose.e2e.yml`) | Không cần key, không tốn quota, vẫn đi qua đủ các tầng |
+| Laravel đọc SSE | Đọc theo dòng | E2E phát hiện `read(2048)` làm chữ bị gom rồi hiện một lần |
+| Telemetry của `onnxruntime` | Tắt bằng `ORT_DISABLE_TELEMETRY` | Bản chính thức mặc định gửi số liệu về Microsoft |
+| Model | Ghim revision và SHA-256, đóng vào image lúc build | Bản build lặp lại được, không tải khi chạy |
+
+**Chưa đo được:** mọi chỉ số cần Gemini thật (chọn đúng tool, tỉ lệ câu bị bỏ nhầm, chất lượng câu trả lời). Ngưỡng ở mục 7 chưa được coi là đạt cho tới khi chạy eval live.

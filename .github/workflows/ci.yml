@@ -63,11 +63,15 @@ jobs:
 
   docker:
     runs-on: ubuntu-latest
+    env:
+      COMPOSE_FILE: docker-compose.yml:docker-compose.e2e.yml
     steps:
       - uses: actions/checkout@v7
       - run: docker compose up -d --build --wait --wait-timeout 240
       - name: Shop has seeded products
         run: curl -fsS http://localhost:8080/Product/Details/1 | grep -q "Áo Thun Nam Basic"
+      - name: Chat works end to end with a fake Gemini
+        run: python3 ai-service/tests/e2e.py
       - name: Restart does not seed twice
         run: docker compose restart web && docker compose up -d --wait --wait-timeout 120
       - if: failure()

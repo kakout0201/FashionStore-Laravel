@@ -3,6 +3,7 @@
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\CartController;
+use App\Http\Controllers\ChatController;
 use App\Http\Controllers\ForgotPasswordController;
 use App\Http\Controllers\GoogleLoginController;
 use App\Http\Controllers\HomeController;
@@ -66,6 +67,11 @@ Route::controller(CartController::class)->prefix('Cart')->name('cart.')->group(f
         Route::post('/Checkout', 'checkoutPost')->name('checkout.post');
         Route::post('/ApplyVoucher', 'applyVoucher')->name('apply-voucher');
     });
+});
+
+Route::controller(ChatController::class)->prefix('Chat')->name('chat.')->group(function () {
+    Route::post('/Stream', 'stream')->name('stream');
+    Route::get('/Products', 'products')->middleware('throttle:60,1')->name('products');
 });
 
 Route::controller(OrderController::class)->prefix('Order')->name('order.')->middleware('customer.auth')->group(function () {
