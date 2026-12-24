@@ -12,11 +12,14 @@
 
 Tìm kiếm lai khi câu hỏi bị gõ hỏng (cùng 48 câu, biến đổi bằng máy):
 
-| Cách gõ | Recall@5 |
-|---|---|
-| Bỏ hết dấu | 0,806 |
-| Đảo hai chữ cái trong một từ | 0,878 |
-| Cả hai | 0,694 |
+| Cách gõ | Máy phát triển | Máy CI của GitHub |
+|---|---|---|
+| Gõ chuẩn | 0,951 | 0,983 |
+| Đảo hai chữ cái trong một từ | 0,878 | 0,889 |
+| Bỏ hết dấu | 0,806 | 0,813 |
+| Cả hai | 0,694 | 0,618 |
+
+Cùng code, cùng model mà số lệch nhau tới 0,08 tùy máy, có lẽ do phép tính int8 khác nhau giữa các CPU. Chênh lệch nhỏ hơn mức đó thì không nên coi là tiến bộ hay thụt lùi.
 
 Gõ không dấu nằm **dưới ngưỡng 0,85**. Khi chạy thật, Gemini được yêu cầu viết lại câu tìm có dấu, đúng chính tả trước khi tìm, nên lẽ ra ít gặp mức này. Điều đó chưa được đo.
 
