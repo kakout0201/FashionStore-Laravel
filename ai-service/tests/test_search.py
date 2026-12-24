@@ -23,11 +23,26 @@ def recall(rank) -> tuple[float, list]:
     return total / len(CASES), misses
 
 
-def test_recall_at_5_meets_the_spec():
+def typo(text: str) -> str:
+    """Đảo hai chữ cái ở giữa từ dài nhất, kiểu gõ nhanh hay gặp."""
+    parts = text.split()
+    i = max(range(len(parts)), key=lambda k: len(parts[k]))
+    word, m = parts[i], len(parts[i]) // 2
+    parts[i] = word[: m - 1] + word[m] + word[m - 1] + word[m + 1 :]
+    return " ".join(parts)
+
+
+@pytest.mark.parametrize("name, change, minimum", [
+    ("gõ chuẩn", str, 0.85),  # Ngưỡng của SPEC. Ba dòng dưới chỉ chống tụt, chừa biên vì điểm model int8 lệch theo CPU.
+    ("không dấu", plain, 0.75),
+    ("sai chính tả một từ", typo, 0.80),
+    ("không dấu và sai một từ", lambda q: typo(plain(q)), 0.55),
+])
+def test_recall_at_5(name, change, minimum):
     search = default_search()
-    score, misses = recall(lambda q: search.rank(q, CATALOG))
-    print(f"\nRecall@{TOP_K} = {score:.3f} trên {len(CASES)} câu. Thiếu: {misses}")
-    assert score >= 0.85
+    score, misses = recall(lambda q: search.rank(change(q), CATALOG))
+    print(f"\n{name}: Recall@{TOP_K} = {score:.3f} trên {len(CASES)} câu. Thiếu: {misses}")
+    assert score >= minimum
 
 
 def test_vectors_are_cached_until_the_text_changes():

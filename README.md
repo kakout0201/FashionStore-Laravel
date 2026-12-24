@@ -18,6 +18,7 @@ Website thương mại điện tử thời trang gồm **Trang cửa hàng** cho
   - **Chuyển khoản ngân hàng (VietQR):** Sinh mã QR tự động qua `img.vietqr.io` kèm nội dung `FS<MãĐơn>` và nút sao chép 1-click.
   - **Ví điện tử / VNPay Sandbox:** Ký `HMAC-SHA512`, hỗ trợ Return URL và IPN idempotent (tự fallback về chế độ giả lập nếu chưa cấu hình khóa trong `.env`).
 - **Đơn hàng & Hóa đơn:** Theo dõi trạng thái đơn, hủy đơn (tự động hoàn kho), xem lịch sử mua hàng (`ThongKe`), nhận email hóa đơn & email khi Admin cập nhật trạng thái, và **tải hóa đơn PDF** tiếng Việt (`barryvdh/laravel-dompdf`).
+- **Trợ lý mua sắm AI:** Chat tiếng Việt để tìm sản phẩm, xem đánh giá, kiểm tra mã giảm giá và tra đơn của mình, thêm vào giỏ ngay trong khung chat. Xem [Trợ lý mua sắm AI](#trợ-lý-mua-sắm-ai).
 - **Tài khoản & Bảo mật:** Đăng ký/đăng nhập (mật khẩu `bcrypt` với cơ chế *lazy rehash* tương thích tài khoản cũ `HMAC-SHA256`), đăng nhập bằng **Google OAuth** (Laravel Socialite), quên mật khẩu qua **OTP Email** có giới hạn số lần thử.
 
 ### Trang quản trị (Admin)
@@ -53,6 +54,8 @@ docker compose up --build
 Mở `http://localhost:8080`. Lần chạy đầu tự tạo bảng và nạp dữ liệu mẫu. Gồm ba service: `web` (Laravel), `ai` (FastAPI, chỉ gọi được trong mạng Docker) và `mysql`.
 
 - Có file `.env` thì các khóa email, Google, VNPay trong đó được dùng lại. Kết nối database luôn trỏ vào MySQL của Docker, không đụng MySQL trên máy.
+- Trợ lý AI cần `GEMINI_API_KEY`, xem [Trợ lý mua sắm AI](#trợ-lý-mua-sắm-ai). Thiếu key thì khung chat báo tạm nghỉ, phần còn lại của shop chạy bình thường.
+- Volume dữ liệu tạo từ bản cũ chưa có sản phẩm demo mới. Nạp thêm bằng `docker compose exec web php artisan db:seed --class=DemoDataSeeder --force`.
 - Đăng nhập Google cần thêm Redirect URI `http://localhost:8080/Account/GoogleCallback`.
 - Xóa toàn bộ dữ liệu Docker để làm lại: `docker compose down -v`.
 - Chưa hỗ trợ trong Docker: sao lưu và khôi phục database. Ảnh sản phẩm do admin tải lên sẽ mất khi tạo lại container.
@@ -162,13 +165,76 @@ MYSQL_PATH="C:/Program Files/MySQL/MySQL Server 8.0/bin/mysql.exe"
 
 ---
 
+## Trợ lý mua sắm AI
+
+```
+Trình duyệt ──> Laravel (/Chat/Stream) ──> FastAPI (ai-service) ──> Gemini
+                      ▲                          │
+                      └── API nội bộ, chỉ đọc ◄──┘
+```
+
+- **Không tin LLM về dữ liệu.** Thẻ sản phẩm do Laravel dựng từ database. Câu có giá hoặc sản phẩm không khớp kết quả tra cứu bị bỏ trước khi tới khách.
+- **Không tin LLM về danh tính.** Laravel gửi kèm token mã hóa sống 60 giây chứa khách đang đăng nhập. Không tool nào nhận `customer_id`.
+- **Tìm kiếm lai.** Laravel lọc cứng màu, size, giá, tồn kho; FastAPI xếp hạng bằng embedding `multilingual-e5-small` chạy trên CPU, gộp với từ khóa không dấu.
+- **Hỏng thì chỉ hỏng khung chat.** Thiếu key, hết quota hay `ai-service` chết thì shop vẫn bán hàng.
+
+**Bật trợ lý (miễn phí):** tạo key tại [Google AI Studio](https://aistudio.google.com/), thêm vào `.env` rồi chạy lại `docker compose up --build`:
+
+| Biến | Ý nghĩa | Mặc định |
+|---|---|---|
+| `GEMINI_API_KEY` | Key Gemini. Gói miễn phí cho phép Google dùng nội dung chat để cải thiện sản phẩm | trống, chatbox tạm nghỉ |
+| `GEMINI_MODEL` | Tên model | `gemini-3.5-flash-lite` |
+| `AI_INTERNAL_SECRET` | Secret giữa Laravel và FastAPI. **Bắt buộc đổi** khi đưa lên mạng | giá trị cho máy cá nhân (Docker) |
+| `AI_DAILY_LIMIT` | Tổng số tin nhắn mỗi ngày của cả shop | `400` |
+| `AI_SERVICE_URL` | Địa chỉ `ai-service` (chỉ cần khi chạy thủ công) | `http://127.0.0.1:8100` |
+
+**Thử không cần key** (Gemini giả, chỉ hiểu câu đơn giản):
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.e2e.yml up --build
+```
+
+**Chạy thủ công, không Docker (Windows):** đặt `AI_INTERNAL_SECRET` trong `.env`, rồi mở ba cửa sổ PowerShell. Cần hai cửa sổ Laravel vì `php artisan serve` chỉ xử lý một request mỗi lúc, mà `ai-service` gọi ngược lại Laravel khi đang trả lời.
+
+```powershell
+php artisan serve
+```
+
+```powershell
+php artisan serve --port=8001
+```
+
+```powershell
+cd ai-service
+python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+.venv\Scripts\python get_model.py
+$env:GEMINI_API_KEY = "key của bạn"; $env:AI_INTERNAL_SECRET = "giống trong .env"; $env:LARAVEL_INTERNAL_URL = "http://127.0.0.1:8001"
+.venv\Scripts\uvicorn app.main:app --port 8100
+```
+
+**Chất lượng đo được:** xem [ai-service/evals/README.md](ai-service/evals/README.md). Đánh giá sản phẩm trong dữ liệu demo là **mô phỏng**, không phải của khách thật.
+
+Giới hạn: không tư vấn size theo cân nặng, không đặt hay hủy đơn qua chat, không lưu lịch sử chat trên server.
+
+---
+
 ## Kiểm thử tự động
 
 ```bash
 php artisan test
 ```
 
-Bộ kiểm thử gồm **137 test** (Unit + Feature) bao phủ: `PasswordHasher` (`bcrypt` + lazy rehash), đăng nhập/đăng ký, Google OAuth, OTP, giỏ hàng, Voucher, đặt hàng/hủy đơn, VNPay Sandbox/VietQR, hóa đơn PDF, email đổi trạng thái, đánh giá sản phẩm, báo cáo Dashboard, cảnh báo tồn kho, CRUD sản phẩm/danh mục/người dùng và sao lưu/khôi phục database.
+```bash
+cd ai-service
+pip install -r requirements-dev.txt
+python get_model.py
+pytest
+```
+
+Cả hai bộ chạy tự động trên mỗi pull request, cùng một lượt thử cả hệ thống trong Docker với Gemini giả. Không test tự động nào gọi LLM thật.
+
+Phần Laravel gồm **153 test** (Unit + Feature) bao phủ: `PasswordHasher` (`bcrypt` + lazy rehash), đăng nhập/đăng ký, Google OAuth, OTP, giỏ hàng, Voucher, đặt hàng/hủy đơn, VNPay Sandbox/VietQR, hóa đơn PDF, email đổi trạng thái, đánh giá sản phẩm, báo cáo Dashboard, cảnh báo tồn kho, CRUD sản phẩm/danh mục/người dùng, sao lưu/khôi phục database và trợ lý AI.
 
 > Test chạy trên database riêng `fashionstore_testing` (khai báo trong `phpunit.xml`, tự tạo ở lần chạy đầu), **không ảnh hưởng dữ liệu chính**.
 
@@ -194,8 +260,8 @@ database/
   seeders/              Dữ liệu mẫu tiếng Việt
 public/Content/         CSS, JS, hình ảnh tĩnh
 resources/views/        Giao diện Blade (layouts, storefront, admin, emails)
-tests/                  137 Unit & Feature tests
-ai-service/             AI Service (Python FastAPI)
+tests/                  153 Unit & Feature tests
+ai-service/             AI Service (Python FastAPI): app/, tests/, evals/
 docs/ai-assistant/      Đặc tả và nhật ký review của trợ lý AI
 ```
 
