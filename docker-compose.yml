@@ -29,7 +29,12 @@ services:
       - path: .env
         required: false
     environment:
+      APP_NAME: FashionStore
       APP_ENV: local
+      APP_LOCALE: vi
+      SESSION_DRIVER: file
+      CACHE_STORE: file
+      QUEUE_CONNECTION: sync
       APP_URL: http://localhost:8080
       LOG_CHANNEL: stderr
       DB_CONNECTION: mysql
