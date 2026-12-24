@@ -19,9 +19,7 @@ use App\Services\CartService;
 use App\Services\CheckoutValidationService;
 use App\Services\OrderService;
 use App\Services\PaymentService;
-use App\Services\ShippingService;
 use App\Services\VoucherService;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -31,7 +29,6 @@ class CartController extends Controller
 {
     public function __construct(
         private CartService $cartService,
-        private ShippingService $shippingService,
     ) {
     }
 
@@ -44,7 +41,7 @@ class CartController extends Controller
 
         return view('cart.index', [
             'items' => $items,
-            'totalAmount' => $items->sum(fn (CartItem $item) => $this->unitPrice($item) * $item->Quantity),
+            'totalAmount' => $items->sum(fn (CartItem $item) => $this->cartService->unitPrice($item) * $item->Quantity),
         ]);
     }
 
@@ -98,6 +95,13 @@ class CartController extends Controller
         $cart->update(['UpdatedAt' => now()]);
         $this->cartService->refreshSession($cart);
 
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => 'Đã thêm sản phẩm vào giỏ hàng.',
+                'cartCount' => $cart->cartItems()->count(),
+            ]);
+        }
+
         return redirect()->route('product.index')->with('Success', 'Đã thêm sản phẩm vào giỏ hàng.');
     }
 
@@ -150,7 +154,7 @@ class CartController extends Controller
             $cart->update(['UpdatedAt' => now()]);
 
             $grandTotal = $this->cartService->items($cart)
-                ->sum(fn (CartItem $item) => $this->unitPrice($item) * $item->Quantity);
+                ->sum(fn (CartItem $item) => $this->cartService->unitPrice($item) * $item->Quantity);
 
             $this->cartService->refreshSession($cart);
 
@@ -179,7 +183,7 @@ class CartController extends Controller
 
         return view('cart.checkout', [
             'profile' => $profile,
-            'summary' => $this->summarize($items, $profile->City),
+            'summary' => $this->cartService->summarize($items, $profile->City),
             'items' => $items,
         ]);
     }
@@ -191,7 +195,7 @@ class CartController extends Controller
             return response()->json(['success' => false, 'message' => 'Giỏ hàng đang trống.']);
         }
 
-        $summary = $this->summarize($items, (string) $request->input('city'));
+        $summary = $this->cartService->summarize($items, (string) $request->input('city'));
         $afterAutoDiscount = round($summary['SubTotal'] - $summary['TotalDiscount'], 2);
 
         try {
@@ -231,7 +235,7 @@ class CartController extends Controller
         $voucherDiscount = 0.0;
         $appliedVoucherCode = null;
 
-        $summary = $this->summarize($items, $profile['City']);
+        $summary = $this->cartService->summarize($items, $profile['City']);
         if ($rawVoucherCode !== '') {
             try {
                 $afterAutoDiscount = round($summary['SubTotal'] - $summary['TotalDiscount'], 2);
@@ -397,30 +401,12 @@ class CartController extends Controller
         return redirect()->route('cart.index');
     }
 
-    private function unitPrice(CartItem $item): float
-    {
-        return (float) ($item->productVariant?->product?->BasePrice ?? 0);
-    }
-
-    /** @return array{SubTotal: float, TotalDiscount: float, ShippingFee: float, GrandTotal: float, DiscountPercent: int} */
-    private function summarize(Collection $items, ?string $city): array
-    {
-        $discountPercent = $this->cartService->discountPercentToday();
-        $subTotal = round($items->sum(fn (CartItem $item) => $this->unitPrice($item) * $item->Quantity), 2);
-        $totalDiscount = round($subTotal * $discountPercent / 100, 2);
-        $shippingFee = $this->shippingService->calculateShippingFee($city);
-
-        return [
-            'SubTotal' => $subTotal,
-            'TotalDiscount' => $totalDiscount,
-            'ShippingFee' => $shippingFee,
-            'GrandTotal' => round($subTotal - $totalDiscount + $shippingFee, 2),
-            'DiscountPercent' => $discountPercent,
-        ];
-    }
-
     private function backToProduct(int $productId, string $message)
     {
+        if (request()->expectsJson()) {
+            return response()->json(['message' => $message], 422);
+        }
+
         return $productId > 0
             ? redirect()->route('product.details', $productId)->with('Error', $message)
             : redirect()->route('product.index')->with('Error', $message);

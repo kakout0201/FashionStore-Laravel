@@ -16,7 +16,7 @@ class CartService
     public const COOKIE = 'CartToken';
     private const COOKIE_MINUTES = 60 * 24 * 30;
 
-    public function __construct(private CartSessionHelper $cartSession)
+    public function __construct(private CartSessionHelper $cartSession, private ShippingService $shippingService)
     {
     }
 
@@ -88,6 +88,28 @@ class CartService
     public function discountPercentToday(): int
     {
         return now()->day === now()->month ? 30 : 0;
+    }
+
+    public function unitPrice(CartItem $item): float
+    {
+        return (float) ($item->productVariant?->product?->BasePrice ?? 0);
+    }
+
+    /** @return array{SubTotal: float, TotalDiscount: float, ShippingFee: float, GrandTotal: float, DiscountPercent: int} */
+    public function summarize(Collection $items, ?string $city): array
+    {
+        $discountPercent = $this->discountPercentToday();
+        $subTotal = round($items->sum(fn (CartItem $item) => $this->unitPrice($item) * $item->Quantity), 2);
+        $totalDiscount = round($subTotal * $discountPercent / 100, 2);
+        $shippingFee = $this->shippingService->calculateShippingFee($city);
+
+        return [
+            'SubTotal' => $subTotal,
+            'TotalDiscount' => $totalDiscount,
+            'ShippingFee' => $shippingFee,
+            'GrandTotal' => round($subTotal - $totalDiscount + $shippingFee, 2),
+            'DiscountPercent' => $discountPercent,
+        ];
     }
 
     public function mergeGuestCartIntoCustomer(int $customerId): void

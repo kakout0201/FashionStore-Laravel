@@ -28,6 +28,12 @@ class CustomerSession
         request()->attributes->set(self::REQUEST_CACHE, null);
     }
 
+    /** Gán khách cho request không có session (API nội bộ của AI service). */
+    public static function actAs(?Customer $customer): void
+    {
+        request()->attributes->set(self::REQUEST_CACHE, $customer);
+    }
+
     public static function user(): ?Customer
     {
         $attributes = request()->attributes;

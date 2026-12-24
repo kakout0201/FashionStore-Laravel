@@ -28,3 +28,5 @@ Thumbs.db
 __pycache__/
 .pytest_cache/
 /ai-service/.venv/
+/ai-service/models/
+/ai-service/evals/live_result.json
