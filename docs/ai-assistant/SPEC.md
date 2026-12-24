@@ -2,7 +2,7 @@
 
 - Phiên bản: 0.2 (2026-12-24), đã xử lý góp ý vòng 01 của Antigravity, chủ dự án đã duyệt
 - Chủ sở hữu tài liệu: Claude Code
-- Trạng thái code: đang làm PR 1
+- Trạng thái code: xem bảng tiến độ trong HANDOFF.md
 
 ## 1. Mục tiêu
 
@@ -235,12 +235,12 @@ Lưu ý: nhãn MIT do người đăng Kaggle gắn. Ảnh trong đó có vẻ l�
 
 ### 8.2 Dữ liệu sẽ bổ sung (chủ dự án đã duyệt 2026-12-24)
 
-- **40 sản phẩm mới, tổng 60**, trong 14 danh mục hiện có. Chọn ảnh trước rồi mô tả theo ảnh, để màu và kiểu dáng khớp ảnh. Lưu link nguồn và tác giả từng ảnh.
+- **40 sản phẩm mới, tổng 60**, trong 14 danh mục hiện có. Mô tả viết theo ảnh, để màu và kiểu dáng khớp ảnh. **Đổi khi làm:** dùng 40 ảnh phụ có sẵn trong repo, mỗi ảnh vốn là một món đồ khác, thay vì tải ảnh mới. Không phát sinh giấy phép mới, đổi lại mỗi ảnh vẫn còn trong bộ ảnh phụ của sản phẩm cũ.
 - Viết lại mô tả 20 sản phẩm cũ: chất liệu, dáng, dịp mặc, mùa, cách phối. Không đổi giá, tên và ID.
-- Khoảng 120 review, có khen, chê và vài review chứa câu lệnh injection chỉ nằm trong fixture test. Review demo là **dữ liệu mô phỏng**, README ghi rõ điều này.
+- Khoảng 120 review, có khen, chê và vài review chứa câu lệnh injection chỉ nằm trong fixture test, không nằm trong seed. Review demo là **dữ liệu mô phỏng**, README ghi rõ điều này.
 - 5 voucher: còn hạn, hết hạn, hết lượt, có đơn tối thiểu, chưa bắt đầu.
 - `OrderStatusHistory` khớp trạng thái hiện tại của 50 đơn. Vài biến thể hết hàng.
-- Seed mới đặt ở file riêng, chạy sau file cũ, để `ID` cũ và test cũ không đổi.
+- Seed mới là `DemoDataSeeder`, chạy sau file cũ, để `ID` cũ không đổi. Môi trường `testing` không tự nạp, vì 6 test cũ ghi cứng 20 sản phẩm. Database đang dùng thì chạy `php artisan db:seed --class=DemoDataSeeder`, chạy lại không nhân đôi và không đè mô tả admin đã sửa.
 
 ## 9. Phần tự train
 
