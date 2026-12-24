@@ -1,8 +1,8 @@
 # SPEC: AI Shopping Assistant cho FashionStore
 
-- Phiên bản: 0.2 (2026-12-24), đã xử lý góp ý vòng 01 của Antigravity, chờ chủ dự án duyệt
+- Phiên bản: 0.2 (2026-12-24), đã xử lý góp ý vòng 01 của Antigravity, chủ dự án đã duyệt
 - Chủ sở hữu tài liệu: Claude Code
-- Trạng thái code: chưa viết dòng nào
+- Trạng thái code: đang làm PR 1
 
 ## 1. Mục tiêu
 

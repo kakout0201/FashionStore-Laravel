@@ -42,7 +42,24 @@ Website thương mại điện tử thời trang gồm **Trang cửa hàng** cho
 
 ---
 
-## Cài đặt nhanh
+## Chạy bằng Docker (một lệnh)
+
+Chỉ cần Docker Desktop, không cần cài PHP, Composer hay MySQL:
+
+```bash
+docker compose up --build
+```
+
+Mở `http://localhost:8080`. Lần chạy đầu tự tạo bảng và nạp dữ liệu mẫu. Gồm ba service: `web` (Laravel), `ai` (FastAPI, chỉ gọi được trong mạng Docker) và `mysql`.
+
+- Có file `.env` thì các khóa email, Google, VNPay trong đó được dùng lại. Kết nối database luôn trỏ vào MySQL của Docker, không đụng MySQL trên máy.
+- Đăng nhập Google cần thêm Redirect URI `http://localhost:8080/Account/GoogleCallback`.
+- Xóa toàn bộ dữ liệu Docker để làm lại: `docker compose down -v`.
+- Chưa hỗ trợ trong Docker: sao lưu và khôi phục database. Ảnh sản phẩm do admin tải lên sẽ mất khi tạo lại container.
+
+---
+
+## Cài đặt thủ công
 
 ```bash
 # 1. Clone dự án
@@ -65,20 +82,17 @@ DB_USERNAME=root
 DB_PASSWORD=mat_khau_mysql_cua_ban
 ```
 
-Tiếp tục tạo database, chạy migration kèm dữ liệu mẫu và khởi động server:
+Tiếp tục chạy migration kèm dữ liệu mẫu và khởi động server:
 
 ```bash
-# 4. Tạo database (fashionstore & fashionstore_testing)
-php create_db.php
+# 4. Tạo database (nếu chưa có), tạo bảng và nạp dữ liệu mẫu
+php artisan migrate --seed --force
 
-# 5. Tạo bảng và nạp dữ liệu mẫu
-php artisan migrate --seed
-
-# 6. Chạy ứng dụng
+# 5. Chạy ứng dụng
 php artisan serve
 ```
 
-Truy cập: `http://127.0.0.1:8000` *(có thể gộp bước 2, 4, 5 bằng lệnh `composer setup`)*.
+Truy cập: `http://127.0.0.1:8000` *(có thể gộp bước 2, 3, 4 bằng lệnh `composer setup`)*.
 
 ---
 
@@ -156,7 +170,7 @@ php artisan test
 
 Bộ kiểm thử gồm **137 test** (Unit + Feature) bao phủ: `PasswordHasher` (`bcrypt` + lazy rehash), đăng nhập/đăng ký, Google OAuth, OTP, giỏ hàng, Voucher, đặt hàng/hủy đơn, VNPay Sandbox/VietQR, hóa đơn PDF, email đổi trạng thái, đánh giá sản phẩm, báo cáo Dashboard, cảnh báo tồn kho, CRUD sản phẩm/danh mục/người dùng và sao lưu/khôi phục database.
 
-> Test chạy trên database riêng `fashionstore_testing` (khai báo trong `phpunit.xml`), **không ảnh hưởng dữ liệu chính**.
+> Test chạy trên database riêng `fashionstore_testing` (khai báo trong `phpunit.xml`, tự tạo ở lần chạy đầu), **không ảnh hưởng dữ liệu chính**.
 
 ---
 
@@ -181,6 +195,8 @@ database/
 public/Content/         CSS, JS, hình ảnh tĩnh
 resources/views/        Giao diện Blade (layouts, storefront, admin, emails)
 tests/                  137 Unit & Feature tests
+ai-service/             AI Service (Python FastAPI)
+docs/ai-assistant/      Đặc tả và nhật ký review của trợ lý AI
 ```
 
 ---
@@ -191,7 +207,7 @@ tests/                  137 Unit & Feature tests
 |---|---|
 | `'php' is not recognized` | Thêm thư mục cài PHP vào `PATH`, sau đó mở lại terminal / VS Code. |
 | `Access denied for user 'root'@'localhost'` | Kiểm tra lại `DB_PASSWORD` trong `.env`. |
-| `Unknown database 'fashionstore'` | Chạy `php create_db.php`. |
+| `Unknown database 'fashionstore'` | Chạy `php artisan migrate --seed --force`, lệnh này tự tạo database còn thiếu. |
 | Lỗi sau khi chỉnh sửa `.env` | Chạy `php artisan config:clear`. |
 | Google báo `redirect_uri_mismatch` | Đảm bảo `GOOGLE_REDIRECT_URI` khớp tuyệt đối với Authorized Redirect URI trên Google Cloud (gồm cả `127.0.0.1` / `localhost` và cổng). |
 | Không gửi được email | Kiểm tra `MAIL_USERNAME` / `MAIL_PASSWORD` (phải dùng App Password với Gmail). |
@@ -201,5 +217,5 @@ tests/                  137 Unit & Feature tests
 
 ## Tài liệu tham khảo trong dự án
 
-- [SO_SANH_CHUC_NANG.md](SO_SANH_CHUC_NANG.md) — Đối chiếu chức năng bản ASP.NET MVC 5 gốc và bản Laravel 13.
-- [MIGRATION_PROGRESS.md](MIGRATION_PROGRESS.md) — Nhật ký chuyển đổi dự án theo từng giai đoạn.
+- [SO_SANH_CHUC_NANG.md](docs/history/SO_SANH_CHUC_NANG.md) — Đối chiếu chức năng bản ASP.NET MVC 5 gốc và bản Laravel 13.
+- [MIGRATION_PROGRESS.md](docs/history/MIGRATION_PROGRESS.md) — Nhật ký chuyển đổi dự án theo từng giai đoạn.

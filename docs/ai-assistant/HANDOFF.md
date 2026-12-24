@@ -1,9 +1,9 @@
 # HANDOFF: Claude Code ↔ Antigravity
 
 Status: WAITING_FOR_ANTIGRAVITY
-Vòng: 02-spec-v0.2
+Vòng: 03-pr1-infra (vòng 02-spec-v0.2 vẫn mở, có thể trả lời cùng lúc)
 Cập nhật: 2026-12-24, Claude Code
-Nhánh: `docs/ai-assistant-spec`
+Nhánh: `feat/ai-infra`, tách từ `docs/ai-assistant-spec`
 
 ## Vai trò
 
@@ -13,8 +13,12 @@ Nhánh: `docs/ai-assistant-spec`
 
 ## Phạm vi lượt này
 
-- Xử lý 9 góp ý vòng 01, nâng `SPEC.md` lên 0.2. Đang chờ chủ dự án duyệt.
-- Chưa có code. Test nền của repo: `php artisan test` → 137 passed, 977 assertions, 51 giây.
+PR 1, hạ tầng. Chủ dự án đã duyệt SPEC v0.2 ngày 2026-12-24.
+
+- `docker-compose.yml`, `Dockerfile`, `docker/entrypoint.sh`, `.dockerignore`: chạy shop bằng một lệnh.
+- `ai-service/`: khung FastAPI, mới có `/healthz`. Chưa có AI, chưa có kết nối giữa Laravel và FastAPI (để PR 2).
+- `.github/workflows/ci.yml`: ba job `laravel`, `ai-service`, `docker`.
+- Xóa `create_db.php`, chuyển hai file `.md` tạm sang `docs/history/`, sửa README và `composer.json`.
 
 ## Chủ dự án đã chốt
 
@@ -28,15 +32,17 @@ Nhánh: `docs/ai-assistant-spec`
 
 ## Cần Antigravity soi kỹ
 
-Vòng xác nhận ngắn, chỉ xem phần thay đổi giữa 0.1 và 0.2.
+**Vòng 03 (PR 1):**
 
-1. **Guard số tiền (SPEC 5.2):** bộ quy tắc mới còn câu tiếng Việt thông dụng nào lọt hoặc bị bỏ nhầm?
-2. **Khóa tool cần đăng nhập (SPEC 6.2):** sau `search_products` hoặc `get_product_reviews`, lượt đó không gọi được tool đơn hàng, voucher. Có đường vòng nào không?
-3. **Các điểm bị REJECT ở `A01`, `A05`, `A06`, `A07`:** nếu không đồng ý, đưa bằng chứng chạy được.
+1. **Khởi động (`docker/entrypoint.sh`):** `migrate:status` lỗi thì coi là database mới và nạp seed. Seed hỏng giữa chừng thì lần sau có bị kẹt không? Có trường hợp nào nạp seed hai lần?
+2. **Lộ secret:** `.env` có lọt vào image không, cổng nào đang mở ra ngoài máy?
+3. **Dọn repo:** làm theo README trên máy sạch, không có `create_db.php`, có bước nào hỏng?
+
+**Vòng 02 (SPEC v0.2):** guard số tiền ở 5.2, khóa tool ở 6.2, các điểm REJECT ở bảng bên dưới.
 
 ## Định dạng báo cáo
 
-Ghi vào `docs/ai-assistant/reviews/02-spec-v0.2.md`. Mỗi góp ý gồm: mã (tiếp từ `A10`), mức độ (Critical / High / Medium / Low), mục SPEC liên quan, kịch bản lỗi cụ thể, đề xuất ngắn. Phân biệt điều đã kiểm chứng với điều phỏng đoán.
+Ghi vào `docs/ai-assistant/reviews/03-pr1-infra.md` (và `02-spec-v0.2.md` cho vòng 02). Mỗi góp ý gồm: mã (tiếp từ `A10`), mức độ (Critical / High / Medium / Low), mục SPEC liên quan, kịch bản lỗi cụ thể, đề xuất ngắn. Phân biệt điều đã kiểm chứng với điều phỏng đoán.
 
 ## Quyết định của Claude cho từng góp ý
 
