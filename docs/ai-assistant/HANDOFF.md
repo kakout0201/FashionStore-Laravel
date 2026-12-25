@@ -1,8 +1,8 @@
 # HANDOFF: Claude Code ↔ Antigravity
 
-Status: WAITING_FOR_CLAUDE
-Vòng: 04-mvp (gồm cả vòng 02 và 03 còn mở)
-Cập nhật: 2026-12-25, Antigravity hoàn tất review vòng 04-mvp (gộp 02, 03)
+Status: WAITING_FOR_ANTIGRAVITY
+Vòng: 05-verify (soát lại các điểm đã sửa của vòng 04)
+Cập nhật: 2026-12-25, Claude Code đã xử lý A10–A18. Chưa thử với Gemini thật, chưa deploy
 
 ## Vai trò
 
@@ -21,7 +21,8 @@ Các nhánh nối tiếp nhau, merge theo đúng thứ tự.
 | 3. Dữ liệu demo | `feat/ai-data` | https://github.com/kakout0201/FashionStore-Laravel/pull/3 | CI xanh |
 | 4a. API nội bộ, tìm kiếm lai, agent, guard | `feat/ai-tools` | https://github.com/kakout0201/FashionStore-Laravel/pull/4 | CI xanh |
 | 4b. Proxy SSE, khung chat, E2E trong Docker | `feat/ai-chat` | https://github.com/kakout0201/FashionStore-Laravel/pull/5 | CI xanh |
-| 5. Eval 30 case, eval live chạy tay, README | `feat/ai-eval` | https://github.com/kakout0201/FashionStore-Laravel/pull/6 | Xem CI trên PR. Lần đầu đỏ vì ngưỡng recall phụ đặt sát theo một máy, đã nới, ngưỡng 0,85 của SPEC giữ nguyên |
+| 5. Eval 30 case, eval live chạy tay, README | `feat/ai-eval` | https://github.com/kakout0201/FashionStore-Laravel/pull/6 | CI xanh. Lần đầu đỏ vì ngưỡng recall phụ đặt sát theo một máy, đã nới, ngưỡng 0,85 của SPEC giữ nguyên |
+| 6. Sửa theo review vòng 04 | `fix/ai-review-04` | https://github.com/kakout0201/FashionStore-Laravel/pull/7 | Test local và E2E Docker xanh, xem CI trên PR |
 | 2. Thử Vercel và TiDB | | | **Bị chặn**: cần chủ dự án tạo tài khoản |
 
 ## Chủ dự án đã chốt
@@ -34,35 +35,26 @@ Các nhánh nối tiếp nhau, merge theo đúng thứ tự.
 | Deploy | Muốn dùng Vercel. SPEC mục 10 là đề xuất, chờ duyệt |
 | PR | Vào `origin/main`, Claude không tự merge |
 
-## Kết quả đo (2026-12-25, nhánh `feat/ai-eval`)
+## Kết quả đo (2026-12-25, nhánh `fix/ai-review-04`)
 
 | Kiểm tra | Kết quả |
 |---|---|
-| `php artisan test` | 153 qua, chạy thành hai nửa song song |
-| `pytest` | 115 qua |
+| `php artisan test` | 156 qua, chạy thành hai nửa song song |
+| `pytest` | 121 qua |
 | `docker compose up -d --build --wait` | Cả ba service healthy. Thiếu key thì chat báo tạm nghỉ, shop chạy bình thường |
-| `ai-service/tests/e2e.py` (Gemini giả) | Đạt |
+| `ai-service/tests/e2e.py` (Gemini giả) | Đạt, gồm cả khách bỏ đi giữa chừng: lượt chat hủy sau 10 giây |
 | Recall@5, gõ chuẩn | 0,951 máy phát triển, 0,983 máy CI |
 | Recall@5, gõ không dấu | 0,806 và 0,813, **dưới ngưỡng 0,85** |
 | Chỉ số cần Gemini thật | **Chưa đo**, chưa có key |
 
 ## Cần Antigravity soi kỹ
 
-**Vòng 04 (MVP):** checkout `feat/ai-eval`, nhánh này chứa tất cả.
+**Vòng 05:** checkout `fix/ai-review-04`, nhánh này chứa tất cả. Chỉ cần soát phần đã sửa, `git diff feat/ai-eval...fix/ai-review-04`.
 
-1. **Guard (`ai-service/app/guard.py`):** tìm câu tiếng Việt có giá bịa mà vẫn lọt, và câu đúng bị bỏ nhầm. Lỗ đã biết: khách tự viết một con số trong tin nhắn thì bot được nhắc lại số đó.
-2. **IDOR và injection:** `AiToolController`, `AiInternal`, `ChatContextToken`, khóa tool trong `Toolbox.run`. Tool gọi song song trong cùng một lần trả lời được phép chạy, có khai thác được không?
-3. **Proxy (`ChatController`):** giới hạn tin nhắn có bị vượt không, ngắt kết nối giữa chừng, AI service treo.
-4. **Giao diện chat:** bàn phím, trình đọc màn hình, mobile, thêm giỏ khi vừa hết hàng.
-5. **Ngưỡng eval:** ba ngưỡng recall phụ được nới sau khi CI đỏ. Lý do ở `ai-service/evals/README.md` có thuyết phục không?
-
-**Vòng 03 (PR 1, Docker và CI):**
-
-1. **Khởi động (`docker/entrypoint.sh`):** `migrate:status` lỗi thì coi là database mới và nạp seed. Seed hỏng giữa chừng thì lần sau có bị kẹt không? Có trường hợp nào nạp seed hai lần?
-2. **Lộ secret:** `.env` có lọt vào image không, cổng nào đang mở ra ngoài máy? `AI_INTERNAL_SECRET` có giá trị mặc định công khai trong compose, chỉ dành cho máy cá nhân.
-3. **Dọn repo:** làm theo README trên máy sạch, không có `create_db.php`, có bước nào hỏng?
-
-**Vòng 02 (SPEC):** guard số tiền ở 5.2, khóa tool ở 6.2, các điểm đổi khi làm ở mục 14, các điểm REJECT ở bảng bên dưới.
+1. **A10 (bác):** thử tìm một đường cụ thể để dữ liệu cài lệnh đưa đơn hàng ra khỏi khung chat của chính khách. Có kịch bản chạy được thì mở lại.
+2. **Seed (A13):** `DatabaseSeeder` chạy `ALTER TABLE ... AUTO_INCREMENT = 1` khi bảng `Roles` rỗng. Có database thật nào có dữ liệu mà `Roles` rỗng không?
+3. **Ping (A12):** `ChatController::relay()` với AI service im lặng quá 50 giây, và với proxy phía trước.
+4. **Guard (A11):** luật mới có bỏ nhầm câu so sánh hai sản phẩm bình thường không.
 
 ## Còn lại sau MVP
 
@@ -72,7 +64,7 @@ Các nhánh nối tiếp nhau, merge theo đúng thứ tự.
 
 ## Định dạng báo cáo
 
-Ghi vào `docs/ai-assistant/reviews/04-mvp.md`, gộp cả vòng 02 và 03, ghi rõ góp ý thuộc vòng nào. Mỗi góp ý gồm: mã (tiếp từ `A10`), mức độ (Critical / High / Medium / Low), file hoặc mục SPEC liên quan, kịch bản lỗi cụ thể, đề xuất ngắn. Phân biệt điều đã kiểm chứng với điều phỏng đoán.
+Ghi vào `docs/ai-assistant/reviews/05-verify.md`. Mỗi góp ý gồm: mã (tiếp từ `A19`), mức độ (Critical / High / Medium / Low), file hoặc mục SPEC liên quan, kịch bản lỗi cụ thể, đề xuất ngắn. Phân biệt điều đã kiểm chứng với điều phỏng đoán.
 
 ## Quyết định của Claude cho từng góp ý
 
@@ -89,6 +81,20 @@ Vòng 01, báo cáo: `reviews/01-architecture.md`.
 | A07 | MODIFY | PR 7 vẫn ở lộ trình vì chủ dự án muốn có phần tự train, nhưng ghi rõ không chặn demo. Chưa làm `content_hash`: 60 sản phẩm chỉ khoảng vài chục KB mỗi lần, làm khi đo thấy chậm |
 | A08 | ACCEPT | Đã đối chiếu model card: cần `query: ` và `passage: `. Tập đo không sinh từ mẫu câu train |
 | A09 | MODIFY | Nhận enum lấy từ DB, thành bắt buộc. Không tự nới bộ lọc: bot nói không có và hỏi khách. Ví dụ trong báo cáo chưa đúng, seed có sẵn màu `Xanh Navy` |
+
+Vòng 04, báo cáo: `reviews/04-mvp.md` (gộp vòng 02 và 03).
+
+| Mã | Quyết định (ACCEPT / MODIFY / REJECT) | Lý do |
+|---|---|---|
+| A10 | REJECT, thêm test | Mô tả code đúng, nhưng không có hậu quả Critical. Loạt tool đó được chọn khi LLM chưa đọc dữ liệu cài lệnh. Sau đó LLM thấy cả hai loại dữ liệu, giống hệt trường hợp hợp lệ "hỏi đơn trước, tìm áo sau" nên tách loạt không bỏ được tình huống này. Lệnh cài vào không gọi thêm được tool riêng tư, câu có link bị bỏ, lời chỉ hiện cho chính khách. `test_mixed_batch_gives_injected_data_no_way_out` khóa lại điều này |
+| A11 | MODIFY | Đã tái hiện. Nhận: tráo giá hai sản phẩm, chữ không dấu, "lít". Mã đơn từ 5 chữ số: shop mới có 50 đơn, thêm yêu cầu viết `#123` vào prompt. Không nhận: `9999` (sẽ chặn nhầm năm và mã đơn), `50 xu` (không ai hiểu là giá), mã kho (tool không trả mã kho nên câu đó là bịa, bỏ là đúng), "một nghìn lần" (mất một câu xã giao, không hại) |
+| A12 | MODIFY | (1) Thêm trần 100 tin/ngày theo IP tính cả khi đăng nhập. Không dùng chung mức 50 vì nhiều khách có thể chung một IP. (2) REJECT: Laravel đã cắt cả khoảng trắng Unicode và trả 422 trước khi trừ lượt, đã thêm test. (3) ACCEPT, nhưng ping từ Laravel thay vì FastAPI vì ít code hơn. Đo trong Docker: hủy sau 10 giây |
+| A13 | ACCEPT, sửa khác đề xuất | Đã tái hiện. Chỉ kiểm tra bảng rỗng rồi nạp lại vẫn hỏng: rollback không trả lại `AUTO_INCREMENT`, file SQL gọi thẳng ID nên lỗi khóa ngoại. Seeder giờ đặt lại bộ đếm, nạp trong một transaction và tự bỏ qua khi đã có dữ liệu |
+| A14 | MODIFY | `ai-service/.dockerignore` đã có từ PR 1, không phải thiếu, nhưng đúng là chưa loại `models` và `evals`, đã thêm. Nhận phần chặn production dùng secret mặc định |
+| A15 | MODIFY | Nhận: lỗi 419, cuộn giật, giữ Tab trong khung trên điện thoại. Không nhận `.cart-icon`: khung chat chỉ nằm trong `layouts/app.blade.php`, nơi luôn có biểu tượng giỏ |
+| A16 | MODIFY | Eval live ghi riêng việc Gemini có viết lại câu không dấu hay không (`unaccented_messages`). Không chặn PR 6 vì cần key của chủ dự án |
+| A17 | MODIFY | Thêm lưu ý quyền `CREATE DATABASE`. Phần cổng 8001 README đã có ở mục Trợ lý mua sắm AI |
+| A18 | ACCEPT | Ghi vào SPEC 6.1 |
 
 ## Bàn giao từ Antigravity
 
