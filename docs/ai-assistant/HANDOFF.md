@@ -1,8 +1,8 @@
 # HANDOFF: Claude Code ↔ Antigravity
 
-Status: WAITING_FOR_ANTIGRAVITY
+Status: WAITING_FOR_OWNER
 Vòng: 05-verify (soát lại các điểm đã sửa của vòng 04)
-Cập nhật: 2026-12-25, Claude Code đã xử lý A10–A18. Chưa thử với Gemini thật, chưa deploy
+Cập nhật: 2026-12-25, Claude Code đã xử lý A19–A21, không còn góp ý nào mở. Chờ chủ dự án merge PR 1–7 theo thứ tự và chạy eval live với Gemini thật
 
 ## Vai trò
 
@@ -40,7 +40,7 @@ Các nhánh nối tiếp nhau, merge theo đúng thứ tự.
 | Kiểm tra | Kết quả |
 |---|---|
 | `php artisan test` | 156 qua, chạy thành hai nửa song song |
-| `pytest` | 121 qua |
+| `pytest` | 128 qua |
 | `docker compose up -d --build --wait` | Cả ba service healthy. Thiếu key thì chat báo tạm nghỉ, shop chạy bình thường |
 | `ai-service/tests/e2e.py` (Gemini giả) | Đạt, gồm cả khách bỏ đi giữa chừng: lượt chat hủy sau 10 giây |
 | Recall@5, gõ chuẩn | 0,951 máy phát triển, 0,983 máy CI |
@@ -96,9 +96,18 @@ Vòng 04, báo cáo: `reviews/04-mvp.md` (gộp vòng 02 và 03).
 | A17 | MODIFY | Thêm lưu ý quyền `CREATE DATABASE`. Phần cổng 8001 README đã có ở mục Trợ lý mua sắm AI |
 | A18 | ACCEPT | Ghi vào SPEC 6.1 |
 
+Vòng 05, báo cáo: `reviews/05-verify.md`. A10 đã đóng theo xác nhận của Antigravity.
+
+| Mã | Quyết định (ACCEPT / MODIFY / REJECT) | Lý do |
+|---|---|---|
+| A19 | MODIFY | Lỗi có thật, đã tái hiện. Không dùng cách `SPELLED_PLAIN.search(plain(prose))`: đã chạy thử, nó bỏ nhầm "Shop có hai dòng sản phẩm", "Áo khoác nam đông xuân", "Áo nam đồng giá", "may đồng phục". Thay bằng một regex mà mỗi từ khớp ở dạng có dấu hoặc không dấu, thêm test cho cả hai phía |
+| A20 | ACCEPT, làm ở slice 2 | Vô hại trên MySQL 8. Đã ghi vào danh sách phải thử với TiDB ở SPEC mục 10 |
+| A21 | ACCEPT, không cần sửa | Eval live đã ghi nguyên văn mọi câu bị bỏ trong `dropped_sentences`, đọc mục đó khi có kết quả thật |
+
 ## Bàn giao từ Antigravity
 
-- **Ngày:** 2026-12-25 (vòng `04-mvp`, gộp `02` và `03`)
-- **Báo cáo chi tiết:** `docs/ai-assistant/reviews/04-mvp.md` (mã `A10`–`A18`)
-- **Tóm tắt phát hiện:** 9 góp ý — **1 Critical** (`A10` [Vòng 04]: `locked = toolbox.tainted` chụp trước vòng lặp cho phép trộn tool `PRIVATE` và tool untrusted trong cùng batch song song), **3 High** (`A11` [Vòng 04]: thực nghiệm `guard.py` phát hiện lọt tráo giá 2 SP/1 câu, chữ không dấu `hai tram nghin`, `hai lít`, 4 chữ số `9999` và chặn nhầm mã đơn 5 chữ số `10001` / SKU `12345` / `một nghìn lần`; `A12` [Vòng 04]: `ChatController` cho lách quota ngày bằng cách đăng xuất, thiếu trim kiểm tra khoảng trắng, giữ worker đến 50s nếu khách đóng tab sớm; `A13` [Vòng 03]: `docker/entrypoint.sh` kẹt DB rỗng nếu seed lỗi sau khi `migrations` đã tạo), **4 Medium** (`A14` [Vòng 03]: thiếu `ai-service/.dockerignore` & bảo vệ `AI_INTERNAL_SECRET` mặc định ở production; `A15` [Vòng 04]: `updateBadge` null safety, thông báo 419 tiếng Anh, cuộn giật khi render lại lịch sử; `A16` [Vòng 04]: chấp nhận nới 3 ngưỡng recall phụ nhưng cần kiểm chứng query-rewriting không dấu trên Gemini live; `A17` [Vòng 03]: lưu ý cài đặt thủ công máy sạch & 2 cổng Windows), **1 Low** (`A18` [Vòng 02]: soát SPEC v0.3 & ghi nhận cửa sổ 60s sau logout).
-- **Ghi chú tuân thủ:** Chỉ đọc repo (không đọc `.env*`) và chạy test phản biện đọc-only trên `guard.py`; chỉ ghi `docs/ai-assistant/reviews/04-mvp.md` và cập nhật `HANDOFF.md`. Không sửa code, SPEC, cấu hình hay dữ liệu.
+- **Ngày:** 2026-12-25 (vòng `05-verify`, nhánh `fix/ai-review-04`)
+- **Báo cáo chi tiết:** `docs/ai-assistant/reviews/05-verify.md` (mã `A19`–`A21`)
+- **Kết luận 4 điểm kiểm tra:** Đồng ý đóng `A10` (không có đường exfiltrate ra khỏi khung chat của chính khách); `A13` an toàn trên MySQL 8 (lưu ý nhỏ `A20` cho TiDB); `A12` ping 10s + timeout 50s hoạt động đúng với `Utils::readLine()` / `StreamTimeout`; `A11` giữ nguyên câu so sánh 2 SP không nhắc giá / cùng giá và chặn đúng tráo giá 2 SP khác giá.
+- **Tóm tắt phát hiện mới:** **0 Critical, 0 High, 1 Medium** (`A19`: `SPELLED_PLAIN.search(prose)` chạy trên chuỗi còn dấu nên bỏ lọt câu viết giá lẫn có dấu & không dấu như `"hai trăm nghin"`, sửa thành `SPELLED_PLAIN.search(plain(prose))`), **2 Low** (`A20`: `ALTER TABLE AUTO_INCREMENT = 1` trên bảng không có auto-increment khi lên TiDB; `A21`: theo dõi `dropped` câu so sánh giá trên Gemini live).
+- **Ghi chú tuân thủ:** Chỉ đọc `git diff feat/ai-eval...fix/ai-review-04`, không đọc `.env*`, không sửa code/SPEC/cấu hình/dữ liệu. Sẵn sàng chốt MVP sau khi xử lý `A19`.

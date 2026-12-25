@@ -146,7 +146,7 @@ Giới hạn đã biết: tải cả tập lọc mỗi lần tìm, phù hợp d�
 - Số tiền khác hợp lệ khi có trong kết quả tool đơn hàng, voucher của **lượt này**, hoặc trong tin nhắn hiện tại của khách.
 - Câu có link hoặc tiền nước ngoài bị bỏ.
 - Câu nhắc nhiều sản phẩm khác giá thì giá của chúng không được tính là có nguồn, để không gán chéo. Prompt yêu cầu mỗi câu một sản phẩm.
-- Số viết bằng chữ kèm đơn vị tiền ("hai trăm nghìn", "nửa triệu"), có dấu hay không dấu, luôn bị chặn. Prompt yêu cầu viết bằng chữ số.
+- Số viết bằng chữ kèm đơn vị tiền ("hai trăm nghìn", "nửa triệu"), có dấu, không dấu hay lẫn lộn, luôn bị chặn. Prompt yêu cầu viết bằng chữ số.
 - LLM không tự cộng, nhân hay trừ tiền. Khách hỏi tổng thì bot mời xem giỏ hàng.
 - Câu vi phạm bị bỏ. Nếu không còn câu nào, bot trả lời mẫu: mời xem giá trên thẻ sản phẩm. Eval đo cả tỉ lệ câu bị bỏ nhầm.
 
@@ -276,7 +276,7 @@ Tự train LLM trò chuyện từ đầu cần nhiều GPU và dữ liệu hơn 
 2. Service binding riêng tư có dùng được với container không.
 3. Giới hạn 250 MB của Functions có áp dụng cho container không.
 4. Thời gian khởi động nguội của container kèm model 118 MB.
-5. Kết nối TLS bắt buộc (`MYSQL_ATTR_SSL_CA`, `config/database.php` đã đọc sẵn biến này), migration, khóa ngoại, `CHECK` và collation có chạy đúng trên TiDB không.
+5. Kết nối TLS bắt buộc (`MYSQL_ATTR_SSL_CA`, `config/database.php` đã đọc sẵn biến này), migration, khóa ngoại, `CHECK` và collation có chạy đúng trên TiDB không. Seeder có `ALTER TABLE ... AUTO_INCREMENT = 1` trên mọi bảng, kể cả bảng không có cột tự tăng.
 6. Điều khoản Vercel Hobby với website shop demo.
 
 Model được đóng gói sẵn trong image lúc build, không tải từ mạng khi chạy.

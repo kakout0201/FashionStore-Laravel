@@ -30,10 +30,19 @@ MONEY = re.compile(
 # Số lớn không ghi đơn vị vẫn coi là tiền: 199.000 hoặc 199000.
 BARE = re.compile(r"(?<![\w#.,])(?:\d{1,3}(?:[.,]\d{3})+|\d{5,})(?:[.,]\d{1,2})?(?![\w])")
 FOREIGN = re.compile(r"\$\s*\d|\d\s*(?:\$|usd\b|đô\b|eur\b|€)", re.I)
-_WORD = r"(?:một|mốt|hai|ba|bốn|tư|năm|lăm|sáu|bảy|bẩy|tám|chín|mười|mươi|chục|trăm|nửa|rưỡi|linh|lẻ|vài|mấy)"
-SPELLED = re.compile(rf"(?<!\w){_WORD}(?:\s+(?:{_WORD}|nghìn|ngàn|triệu))*\s+(?:nghìn|ngàn|triệu|đồng|xị|lít|củ|cành)(?!\w)", re.I)
-# Cùng mẫu đó, viết không dấu: "hai tram nghin".
-SPELLED_PLAIN = re.compile(plain(SPELLED.pattern), re.I)
+
+
+def _spelled(words: str) -> str:
+    """Mỗi từ khớp cả khi viết có dấu lẫn không dấu. Không bỏ dấu câu cần kiểm tra, vì "hai dòng sản phẩm" sẽ thành "hai dong"."""
+    return f"(?:{words}|{plain(words)})"
+
+
+_WORD = _spelled("một|mốt|hai|ba|bốn|tư|năm|lăm|sáu|bảy|bẩy|tám|chín|mười|mươi|chục|trăm|nửa|rưỡi|linh|lẻ|vài|mấy")
+SPELLED = re.compile(
+    r"(?<!\w)(?!(?:nam|may|vai)\s+đồng)"  # "áo nam đồng giá", "may đồng phục" không phải tiền
+    rf"{_WORD}(?:\s+(?:{_WORD}|{_spelled('nghìn|ngàn|triệu')}))*\s+{_spelled('nghìn|ngàn|triệu|đồng|xị|lít|củ|cành')}(?!\w)",
+    re.I,
+)
 
 
 def mask_pii(text: str) -> str:
@@ -140,7 +149,7 @@ class Guard:
             return None
 
         prose = normalize(PRODUCT.sub(" ", sentence))
-        if "[[" in prose or LINK.search(prose) or FOREIGN.search(prose) or SPELLED.search(prose) or SPELLED_PLAIN.search(prose):
+        if "[[" in prose or LINK.search(prose) or FOREIGN.search(prose) or SPELLED.search(prose):
             return None
         prices = {self.products[i]["price"] for i in ids}
         # Câu nhắc nhiều sản phẩm khác giá thì không biết số nào của món nào, nên không giá nào được tính là có nguồn.
