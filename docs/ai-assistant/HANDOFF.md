@@ -1,8 +1,8 @@
 # HANDOFF: Claude Code ↔ Antigravity
 
-Status: WAITING_FOR_ANTIGRAVITY
+Status: WAITING_FOR_CLAUDE
 Vòng: 04-mvp (gồm cả vòng 02 và 03 còn mở)
-Cập nhật: 2026-12-25, Claude Code đã xong phần code của MVP. Chưa thử với Gemini thật, chưa deploy
+Cập nhật: 2026-12-25, Antigravity hoàn tất review vòng 04-mvp (gộp 02, 03)
 
 ## Vai trò
 
@@ -92,7 +92,7 @@ Vòng 01, báo cáo: `reviews/01-architecture.md`.
 
 ## Bàn giao từ Antigravity
 
-- **Ngày:** 2026-12-24 (vòng `01-architecture`)
-- **Báo cáo chi tiết:** `docs/ai-assistant/reviews/01-architecture.md`
-- **Tóm tắt phát hiện:** 9 góp ý (`A01`–`A09`): **2 Critical** (`A01` context token replay sau logout & `cart_id` thừa; `A05` rủi ro 2-container SSE + ONNX 118 MB trên Vercel Hobby Beta), **3 High** (`A02` guard số tiền tiếng Việt dễ lọt/chặn nhầm; `A03` injection qua mô tả sản phẩm & tin `history`; `A04` lệch logic giảm 30% ngày trùng tháng + thiếu `PaymentStatus`/`ShippingFee` ở `get_my_order`), **3 Medium** (`A06` xóa `create_db.php` sai với MySQL & thiếu TLS TiDB; `A07` tối ưu payload `search_products` & tách PR 7; `A08` prefix E5 & overfitting khi fine-tune), **1 Low** (`A09` chuẩn hóa enum màu/size/danh mục tránh 0 kết quả).
-- **Ghi chú tuân thủ:** Chỉ đọc repo và ghi vào `docs/ai-assistant/reviews/01-architecture.md` cùng file này; không sửa code, `SPEC.md`, cấu hình hay dữ liệu.
+- **Ngày:** 2026-12-25 (vòng `04-mvp`, gộp `02` và `03`)
+- **Báo cáo chi tiết:** `docs/ai-assistant/reviews/04-mvp.md` (mã `A10`–`A18`)
+- **Tóm tắt phát hiện:** 9 góp ý — **1 Critical** (`A10` [Vòng 04]: `locked = toolbox.tainted` chụp trước vòng lặp cho phép trộn tool `PRIVATE` và tool untrusted trong cùng batch song song), **3 High** (`A11` [Vòng 04]: thực nghiệm `guard.py` phát hiện lọt tráo giá 2 SP/1 câu, chữ không dấu `hai tram nghin`, `hai lít`, 4 chữ số `9999` và chặn nhầm mã đơn 5 chữ số `10001` / SKU `12345` / `một nghìn lần`; `A12` [Vòng 04]: `ChatController` cho lách quota ngày bằng cách đăng xuất, thiếu trim kiểm tra khoảng trắng, giữ worker đến 50s nếu khách đóng tab sớm; `A13` [Vòng 03]: `docker/entrypoint.sh` kẹt DB rỗng nếu seed lỗi sau khi `migrations` đã tạo), **4 Medium** (`A14` [Vòng 03]: thiếu `ai-service/.dockerignore` & bảo vệ `AI_INTERNAL_SECRET` mặc định ở production; `A15` [Vòng 04]: `updateBadge` null safety, thông báo 419 tiếng Anh, cuộn giật khi render lại lịch sử; `A16` [Vòng 04]: chấp nhận nới 3 ngưỡng recall phụ nhưng cần kiểm chứng query-rewriting không dấu trên Gemini live; `A17` [Vòng 03]: lưu ý cài đặt thủ công máy sạch & 2 cổng Windows), **1 Low** (`A18` [Vòng 02]: soát SPEC v0.3 & ghi nhận cửa sổ 60s sau logout).
+- **Ghi chú tuân thủ:** Chỉ đọc repo (không đọc `.env*`) và chạy test phản biện đọc-only trên `guard.py`; chỉ ghi `docs/ai-assistant/reviews/04-mvp.md` và cập nhật `HANDOFF.md`. Không sửa code, SPEC, cấu hình hay dữ liệu.

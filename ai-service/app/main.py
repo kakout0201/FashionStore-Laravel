@@ -15,6 +15,7 @@ from .search import Search, default_search
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    default_search()  # Nạp model trước khi báo sẵn sàng, để khách đầu tiên không phải chờ.
     async with httpx.AsyncClient() as http:
         app.state.http = http
         yield

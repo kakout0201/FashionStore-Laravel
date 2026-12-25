@@ -73,6 +73,8 @@ jobs:
       - name: Chat works end to end with a fake Gemini
         run: python3 ai-service/tests/e2e.py
       - name: Restart does not seed twice
-        run: docker compose restart web && docker compose up -d --wait --wait-timeout 120
+        run: |
+          docker compose restart web && docker compose up -d --wait --wait-timeout 120
+          curl -fsS http://localhost:8080/Product/Index | grep -q "trong số 60 sản phẩm"
       - if: failure()
         run: docker compose logs --no-color

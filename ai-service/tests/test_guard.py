@@ -42,6 +42,11 @@ def test_marker_becomes_the_real_name():
     "[[P:1]] chỉ hai trăm nghìn.",     # viết bằng chữ
     "[[P:1]] chỉ nửa triệu.",
     "[[P:1]] giá 99\u200b.000đ.",      # ký tự ẩn
+    "[[P:1]] chỉ hai tram nghin.",     # viết bằng chữ, không dấu
+    "[[P:1]] tầm mot trieu dong.",
+    "[[P:1]] chỉ hai lít.",
+    "[[P:1]] giá 1 lít.",
+    "[[P:1]] và [[P:2]] giá lần lượt 599.000đ và 199.000đ.",  # tráo giá
     "[[P:1]] giá $8.",
     "Mời xem [[P:777]].",              # sản phẩm không có trong kết quả
     "Mời xem [[P:x]].",

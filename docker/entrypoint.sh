@@ -9,16 +9,14 @@ if [ -z "$APP_KEY" ]; then
     export APP_KEY
 fi
 
+if [ "$APP_ENV" = "production" ] && [ "$AI_INTERNAL_SECRET" = "fashionstore_local" ]; then
+    echo "AI_INTERNAL_SECRET đang là giá trị công khai trong repo. Đặt secret riêng trước khi chạy production." >&2
+    exit 1
+fi
+
 if [ "$AUTO_MIGRATE" = "true" ]; then
-    # Chưa có bảng migrations nghĩa là database mới: nạp luôn dữ liệu mẫu.
-    if php artisan migrate:status >/dev/null 2>&1; then
-        php artisan migrate --force
-    else
-        php artisan migrate --seed --force || {
-            echo "Nạp dữ liệu mẫu thất bại. Chạy 'docker compose down -v' rồi khởi động lại." >&2
-            exit 1
-        }
-    fi
+    # Seeder tự bỏ qua khi database đã có dữ liệu.
+    php artisan migrate --seed --force
 fi
 
 exec "$@"

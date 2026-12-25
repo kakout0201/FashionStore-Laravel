@@ -10,6 +10,7 @@ use App\Models\Product;
 use App\Models\Size;
 use App\Services\CartService;
 use App\Services\ChatContextToken;
+use GuzzleHttp\Psr7\Exception\TimeoutException;
 use GuzzleHttp\Psr7\Utils;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
@@ -21,6 +22,8 @@ class ChatController extends Controller
 {
     private const PER_MINUTE = 10;
     private const PER_DAY = 50;
+    private const PER_DAY_IP = 100;
+    private const PING_SECONDS = 10;
 
     /** Proxy SSE: trình duyệt không bao giờ gọi thẳng AI service. */
     public function stream(Request $request, CartService $cartService)
@@ -77,17 +80,23 @@ class ChatController extends Controller
 
             $body = Http::withToken(config('services.ai.secret'))
                 ->withHeaders(['X-Chat-Context' => $token])
-                ->withOptions(['stream' => true, 'read_timeout' => 50])
+                ->withOptions(['stream' => true, 'read_timeout' => self::PING_SECONDS])
                 ->connectTimeout(3)->timeout(50)
                 ->post(config('services.ai.url') . '/v1/chat', $payload)
                 ->throw()
                 ->toPsrResponse()->getBody();
 
             // Khách đóng tab thì dừng đọc, kết nối đóng và AI service hủy lời gọi LLM.
+            $deadline = microtime(true) + 50;
             while (! $body->eof() && ! connection_aborted()) {
                 // Đọc theo dòng: read(2048) chờ gom đủ 2048 byte nên chữ không chảy dần.
-                $line = Utils::readLine($body);
-                throw_if($line === '' && ! $body->eof(), \RuntimeException::class, 'AI service ngừng phản hồi giữa chừng.');
+                try {
+                    $line = Utils::readLine($body);
+                    throw_if($line === '' && ! $body->eof(), \RuntimeException::class, 'AI service ngừng phản hồi giữa chừng.');
+                } catch (TimeoutException $e) {
+                    throw_if(microtime(true) > $deadline, $e);
+                    $line = ": ping\n\n"; // PHP chỉ biết khách đã đóng tab khi ghi ra. Trình duyệt bỏ qua dòng này.
+                }
                 $this->emit($line);
             }
         } catch (Throwable $e) {
@@ -114,6 +123,8 @@ class ChatController extends Controller
         $limits = [
             ["chat-minute:$who", self::PER_MINUTE, 60, 'Bạn nhắn hơi nhanh. Vui lòng chờ một phút rồi thử lại.'],
             ["chat-day:$who", self::PER_DAY, 86400, 'Bạn đã dùng hết lượt chat hôm nay. Hẹn gặp lại bạn ngày mai.'],
+            // Chặn một người đăng xuất hoặc tạo nhiều tài khoản để dùng hết phần của cả shop.
+            ['chat-day-ip:' . $request->ip(), self::PER_DAY_IP, 86400, 'Bạn đã dùng hết lượt chat hôm nay. Hẹn gặp lại bạn ngày mai.'],
             ['chat-day-all', config('services.ai.daily_limit'), 86400, 'Trợ lý đã hết lượt trả lời hôm nay. Bạn vẫn có thể xem và mua hàng như bình thường.'],
         ];
 
