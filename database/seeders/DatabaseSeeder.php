@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Helpers\PasswordHasher;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class DatabaseSeeder extends Seeder
 {
@@ -12,6 +13,21 @@ class DatabaseSeeder extends Seeder
     private const DEFAULT_PASSWORD = '123456';
 
     public function run(): void
+    {
+        // Docker chạy seeder mỗi lần khởi động: nạp trọn vẹn hoặc không nạp gì, và không nạp lần hai.
+        if (DB::table('Roles')->exists()) {
+            return;
+        }
+
+        // File SQL gọi thẳng ID từ 1. Lần nạp trước hỏng thì rollback không trả lại bộ đếm ID.
+        foreach (Schema::getTables(DB::getDatabaseName()) as $table) {
+            DB::statement("ALTER TABLE `{$table['name']}` AUTO_INCREMENT = 1");
+        }
+
+        DB::transaction(fn () => $this->seed());
+    }
+
+    private function seed(): void
     {
         DB::table('Roles')->insert([
             ['RoleID' => 1, 'RoleName' => 'Admin'],

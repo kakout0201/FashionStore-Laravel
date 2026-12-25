@@ -42,6 +42,13 @@ def test_marker_becomes_the_real_name():
     "[[P:1]] chỉ hai trăm nghìn.",     # viết bằng chữ
     "[[P:1]] chỉ nửa triệu.",
     "[[P:1]] giá 99\u200b.000đ.",      # ký tự ẩn
+    "[[P:1]] chỉ hai tram nghin.",     # viết bằng chữ, không dấu
+    "[[P:1]] tầm mot trieu dong.",
+    "[[P:1]] chỉ hai trăm nghin.",     # lẫn có dấu và không dấu
+    "[[P:1]] chỉ hai tram nghìn.",
+    "[[P:1]] chỉ hai lít.",
+    "[[P:1]] giá 1 lít.",
+    "[[P:1]] và [[P:2]] giá lần lượt 599.000đ và 199.000đ.",  # tráo giá
     "[[P:1]] giá $8.",
     "Mời xem [[P:777]].",              # sản phẩm không có trong kết quả
     "Mời xem [[P:x]].",
@@ -51,6 +58,17 @@ def test_unsupported_sentences_are_dropped(bad):
     text, guard = say(f"Chào bạn. {bad} Hẹn gặp lại!")
     assert text == "Chào bạn. Hẹn gặp lại!"
     assert guard.dropped == 1
+
+
+@pytest.mark.parametrize("fine", [
+    "Shop có hai dòng sản phẩm.",
+    "Áo khoác nam đông xuân rất ấm.",
+    "Áo nam đồng giá.",
+    "Shop nhận may đồng phục.",
+    "Quần nam cũ hơn.",
+])
+def test_words_that_only_look_like_money_are_kept(fine):
+    assert say(fine)[1].dropped == 0
 
 
 def test_amounts_from_customer_and_private_tools_are_allowed():

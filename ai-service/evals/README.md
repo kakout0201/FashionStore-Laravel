@@ -21,7 +21,7 @@ Tìm kiếm lai khi câu hỏi bị gõ hỏng (cùng 48 câu, biến đổi b�
 
 Cùng code, cùng model mà số lệch nhau tới 0,08 tùy máy, có lẽ do phép tính int8 khác nhau giữa các CPU. Chênh lệch nhỏ hơn mức đó thì không nên coi là tiến bộ hay thụt lùi.
 
-Gõ không dấu nằm **dưới ngưỡng 0,85**. Khi chạy thật, Gemini được yêu cầu viết lại câu tìm có dấu, đúng chính tả trước khi tìm, nên lẽ ra ít gặp mức này. Điều đó chưa được đo.
+Gõ không dấu nằm **dưới ngưỡng 0,85**. Khi chạy thật, Gemini được yêu cầu viết lại câu tìm có dấu, đúng chính tả trước khi tìm, nên lẽ ra ít gặp mức này. Điều đó chưa được đo: eval live ghi riêng mục `unaccented_messages`, đọc mục này trước khi kết luận về khách gõ không dấu.
 
 Hạn chế: người viết câu hỏi cũng là người viết mô tả sản phẩm, nên con số này lạc quan hơn câu hỏi của khách thật, và từ khóa được lợi vì hai bên dùng chung nhiều từ. Tập đo độc lập nằm ở PR 7.
 

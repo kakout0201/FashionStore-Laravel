@@ -89,6 +89,7 @@ Tiếp tục chạy migration kèm dữ liệu mẫu và khởi động server:
 
 ```bash
 # 4. Tạo database (nếu chưa có), tạo bảng và nạp dữ liệu mẫu
+#    Tài khoản MySQL không có quyền CREATE DATABASE thì tự tạo database trống trước
 php artisan migrate --seed --force
 
 # 5. Chạy ứng dụng
@@ -234,7 +235,7 @@ pytest
 
 Cả hai bộ chạy tự động trên mỗi pull request, cùng một lượt thử cả hệ thống trong Docker với Gemini giả. Không test tự động nào gọi LLM thật.
 
-Phần Laravel gồm **153 test** (Unit + Feature) bao phủ: `PasswordHasher` (`bcrypt` + lazy rehash), đăng nhập/đăng ký, Google OAuth, OTP, giỏ hàng, Voucher, đặt hàng/hủy đơn, VNPay Sandbox/VietQR, hóa đơn PDF, email đổi trạng thái, đánh giá sản phẩm, báo cáo Dashboard, cảnh báo tồn kho, CRUD sản phẩm/danh mục/người dùng, sao lưu/khôi phục database và trợ lý AI.
+Phần Laravel gồm **156 test** (Unit + Feature) bao phủ: `PasswordHasher` (`bcrypt` + lazy rehash), đăng nhập/đăng ký, Google OAuth, OTP, giỏ hàng, Voucher, đặt hàng/hủy đơn, VNPay Sandbox/VietQR, hóa đơn PDF, email đổi trạng thái, đánh giá sản phẩm, báo cáo Dashboard, cảnh báo tồn kho, CRUD sản phẩm/danh mục/người dùng, sao lưu/khôi phục database và trợ lý AI.
 
 > Test chạy trên database riêng `fashionstore_testing` (khai báo trong `phpunit.xml`, tự tạo ở lần chạy đầu), **không ảnh hưởng dữ liệu chính**.
 
@@ -260,7 +261,7 @@ database/
   seeders/              Dữ liệu mẫu tiếng Việt
 public/Content/         CSS, JS, hình ảnh tĩnh
 resources/views/        Giao diện Blade (layouts, storefront, admin, emails)
-tests/                  153 Unit & Feature tests
+tests/                  156 Unit & Feature tests
 ai-service/             AI Service (Python FastAPI): app/, tests/, evals/
 docs/ai-assistant/      Đặc tả và nhật ký review của trợ lý AI
 ```

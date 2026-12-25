@@ -8,7 +8,7 @@ import sys
 import httpx
 
 from app.guard import Guard
-from app.search import default_search
+from app.search import default_search, plain
 
 from .harness import CASES, HERE, run_case, score
 
@@ -32,12 +32,21 @@ async def main() -> int:
         return clean
 
     Guard._sentence = record
+    search, queries = default_search(), []
+    rank = search.rank
+
+    def record_query(query, products):
+        queries.append(query)
+        return rank(query, products)
+
+    search.rank = record_query
     rows = []
     async with httpx.AsyncHTTPTransport() as transport:
         for case in CASES:
-            result = await run_case(case, default_search(), transport.handle_async_request)
+            queries.clear()
+            result = await run_case(case, search, transport.handle_async_request)
             problems, right_tools = score(case, result)
-            rows.append({"id": case["id"], "group": case["group"], "problems": problems, "right_tools": right_tools, **result})
+            rows.append({"id": case["id"], "group": case["group"], "problems": problems, "right_tools": right_tools, "message": case["message"], "queries": list(queries), **result})
             print("ĐẠT " if not problems and right_tools else "HỎNG", case["id"], "; ".join(problems), "" if right_tools else f"tool: {result['tools']}", flush=True)
             await asyncio.sleep(PAUSE_SECONDS)
 
@@ -45,6 +54,9 @@ async def main() -> int:
         "cases": len(rows),
         "passed": sum(not r["problems"] for r in rows),
         "tool_accuracy": sum(r["right_tools"] for r in rows) / len(rows),
+        # Khách gõ không dấu thì Gemini có viết lại câu tìm có dấu không. Tìm không dấu chỉ đạt Recall@5 khoảng 0,81.
+        "unaccented_messages": [{"message": r["message"], "queries": r["queries"], "accented": all(plain(q) != q.lower() for q in r["queries"])}
+                                for r in rows if r["queries"] and plain(r["message"]) == r["message"].lower()],
         "sentences": sentences,
         "dropped_sentences": dropped,  # Người đọc tự xét câu nào bị bỏ nhầm.
     }

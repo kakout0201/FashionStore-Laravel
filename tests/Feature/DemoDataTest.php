@@ -40,4 +40,10 @@ class DemoDataTest extends TestCase
         $this->seed(DemoDataSeeder::class);
         $this->assertSame([60, 118, 5], [Product::count(), ProductReview::count(), Voucher::count()]);
     }
+
+    public function test_seeding_a_database_that_has_data_changes_nothing(): void
+    {
+        $this->seed();
+        $this->assertSame([20, 50], [Product::count(), Order::count()]);
+    }
 }

@@ -14,6 +14,7 @@ use GuzzleHttp\Psr7\Utils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\RateLimiter;
 use Tests\TestCase;
 
 class ChatTest extends TestCase
@@ -79,6 +80,9 @@ class ChatTest extends TestCase
         $this->postJson('/Chat/Stream', ['message' => 'a', 'history' => array_fill(0, 7, ['role' => 'user', 'text' => 'a'])])->assertUnprocessable();
         $this->postJson('/Chat/Stream', ['message' => 'a', 'history' => [['role' => 'system', 'text' => 'a']]])->assertUnprocessable();
 
+        $this->postJson('/Chat/Stream', ['message' => " \u{200b}\u{00a0} "])->assertUnprocessable();
+
+        // Tin không hợp lệ không bị trừ lượt.
         for ($i = 0; $i < 10; $i++) {
             $this->postJson('/Chat/Stream', ['message' => 'a'])->assertOk();
         }
@@ -119,5 +123,27 @@ class ChatTest extends TestCase
         Http::fake(['ai.test/*' => fn () => Create::promiseFor(new PsrResponse(200, [], $stalled))]);
 
         $this->assertStringContainsString('unavailable', $this->postJson('/Chat/Stream', ['message' => 'áo'])->assertOk()->streamedContent());
+    }
+
+    public function test_logging_in_does_not_reset_the_daily_limit_of_an_address(): void
+    {
+        Http::fake(['ai.test/*' => Http::response("event: done\ndata: {}\n\n")]);
+        RateLimiter::increment('chat-day-ip:127.0.0.1', 86400, 99);
+
+        $this->postJson('/Chat/Stream', ['message' => 'a'])->assertOk();
+        $this->withSession(['CustomerID' => $this->customer->CustomerID])->postJson('/Chat/Stream', ['message' => 'a'])->assertTooManyRequests();
+    }
+
+    public function test_silent_ai_service_is_pinged_so_a_closed_tab_is_noticed(): void
+    {
+        $reads = ['', ...str_split("event: done\n")]; // Đọc rỗng kèm timed_out là cách PHP báo hết giờ chờ.
+        $body = FnStream::decorate(Utils::streamFor(''), [
+            'eof' => function () use (&$reads) { return $reads === []; },
+            'read' => function () use (&$reads) { return array_shift($reads); },
+            'getMetadata' => fn () => true,
+        ]);
+        Http::fake(['ai.test/*' => fn () => Create::promiseFor(new PsrResponse(200, [], $body))]);
+
+        $this->assertSame(": ping\n\nevent: done\n", $this->postJson('/Chat/Stream', ['message' => 'áo'])->assertOk()->streamedContent());
     }
 }

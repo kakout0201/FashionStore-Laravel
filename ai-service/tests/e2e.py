@@ -3,6 +3,7 @@
 import http.cookiejar
 import json
 import re
+import socket
 import subprocess
 import time
 import urllib.error
@@ -14,7 +15,8 @@ BASE = "http://localhost:8080"
 
 class Browser:
     def __init__(self):
-        self.open = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar())).open
+        self.cookies = http.cookiejar.CookieJar()
+        self.open = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.cookies)).open
 
     def get(self, path: str) -> str:
         return self.open(BASE + path, timeout=30).read().decode()
@@ -69,6 +71,21 @@ for path in ["/api/internal/ai/list_my_orders"]:
         raise SystemExit("API nội bộ mở cho người ngoài")
     except urllib.error.HTTPError as e:
         assert e.code == 403
+
+# Khách đóng tab lúc Gemini chưa trả lời: lượt chat phải bị hủy ngay, không giữ kết nối tới khi hết giờ.
+quitter = socket.create_connection(("localhost", 8080))
+body = json.dumps({"message": "trả lời chậm"})
+cookies = "; ".join(f"{c.name}={c.value}" for c in guest.cookies)
+quitter.sendall((f"POST /Chat/Stream HTTP/1.1\r\nHost: localhost:8080\r\nContent-Type: application/json\r\nAccept: application/json\r\n"
+                 f"X-CSRF-TOKEN: {guest.csrf()}\r\nCookie: {cookies}\r\nContent-Length: {len(body)}\r\n\r\n{body}").encode())
+time.sleep(2)
+quitter.close()
+for _ in range(22):
+    time.sleep(1)
+    if "outcome=cancelled" in subprocess.run(["docker", "compose", "logs", "ai"], capture_output=True, encoding="utf-8").stdout:
+        break
+else:
+    raise SystemExit("Khách bỏ đi mà lượt chat vẫn chạy")
 
 subprocess.run(["docker", "compose", "stop", "ai"], check=True, capture_output=True)
 try:

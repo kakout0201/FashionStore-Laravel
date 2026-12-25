@@ -1,6 +1,6 @@
 # SPEC: AI Shopping Assistant cho FashionStore
 
-- Phiên bản: 0.3 (2026-12-25). Bản 0.2 đã được chủ dự án duyệt. Bản 0.3 chỉ ghi lại các chỗ đổi khi làm, xem mục 14
+- Phiên bản: 0.4 (2026-12-25), đã xử lý góp ý vòng 04 của Antigravity. Bản 0.2 đã được chủ dự án duyệt. Từ bản 0.3 chỉ ghi lại các chỗ đổi khi làm, xem mục 14
 - Chủ sở hữu tài liệu: Claude Code
 - Trạng thái code: xem bảng tiến độ trong HANDOFF.md
 
@@ -100,7 +100,7 @@ Lịch sử do trình duyệt giữ trong `sessionStorage` và gửi lên. Nó l
 - Docker và Vercel dùng FrankenPHP, xử lý nhiều request song song.
 - Chạy tay trên Windows: mở thêm `php artisan serve --port=8001` và trỏ `LARAVEL_INTERNAL_URL` vào đó.
 - Tool gọi Laravel: timeout 5 giây. Cả lượt chat: 45 giây. Tối đa **3 lần gọi LLM** và **4 lần gọi tool** mỗi lượt.
-- Khách đóng tab: Laravel ngắt kết nối tới FastAPI, FastAPI hủy lời gọi LLM.
+- Khách đóng tab: Laravel ngắt kết nối tới FastAPI, FastAPI hủy lời gọi LLM. PHP chỉ biết khách đã đi khi ghi ra, nên lúc AI im lặng thì Laravel gửi dòng `: ping` mỗi 10 giây. Vì vậy kết nối bị giữ thêm tối đa khoảng 10 giây.
 
 ## 5. Tool
 
@@ -135,17 +135,18 @@ Giới hạn đã biết: tải cả tập lọc mỗi lần tìm, phù hợp d�
 |---|---|---|
 | Thẻ sản phẩm | Trình duyệt nhận ID, Laravel dựng thẻ từ DB, bỏ qua ID không tồn tại hoặc đã ẩn | Theo cấu trúc: tên, giá, tồn kho không đi qua LLM |
 | Nhắc sản phẩm trong lời | LLM viết `[[P:12]]`, guard thay bằng tên thật. Câu chứa ID ngoài kết quả tool của lượt này bị bỏ cả câu | Theo cấu trúc với cú pháp này |
-| Số tiền trong lời | Guard kiểm tra từng câu trước khi phát, theo quy tắc bên dưới | Chặn số lạ và giá gán sai sản phẩm. Câu nhắc từ hai sản phẩm trở lên vẫn có thể gán chéo, eval đo |
+| Số tiền trong lời | Guard kiểm tra từng câu trước khi phát, theo quy tắc bên dưới | Chặn số lạ, giá gán sai và giá tráo giữa hai sản phẩm. Số trần dưới 5 chữ số không có đơn vị (năm, mã đơn) không bị coi là tiền |
 | Tên tự bịa viết thường | Prompt cấm, eval đo | **Chỉ giảm thiểu**, không bảo đảm |
 
 **Quy tắc guard số tiền**
 
-- Chỉ xét số có ngữ cảnh tiền: đơn vị `đ`, `đồng`, `vnd`, `k`, `nghìn`, `ngàn`, `tr`, `triệu`, `xị`, `củ`, `cành`. "còn 3 size", "đơn #1000", "4.8/5 sao", "giảm 10%" được bỏ qua.
+- Chỉ xét số có ngữ cảnh tiền: đơn vị `đ`, `đồng`, `vnd`, `k`, `nghìn`, `ngàn`, `tr`, `triệu`, `xị`, `lít`, `củ`, `cành`. "còn 3 size", "đơn #1000", "4.8/5 sao", "giảm 10%" được bỏ qua.
 - Đưa mọi cách viết về số nguyên VND trước khi so: `199k`, `199.000đ`, `199000.00`, `1tr2`, `1,2 triệu`.
 - Giá sản phẩm chỉ hợp lệ khi câu đó có `[[P:id]]` và số tiền đúng bằng giá của sản phẩm ấy.
 - Số tiền khác hợp lệ khi có trong kết quả tool đơn hàng, voucher của **lượt này**, hoặc trong tin nhắn hiện tại của khách.
 - Câu có link hoặc tiền nước ngoài bị bỏ.
-- Số viết bằng chữ kèm đơn vị tiền ("hai trăm nghìn", "nửa triệu") luôn bị chặn. Prompt yêu cầu viết bằng chữ số.
+- Câu nhắc nhiều sản phẩm khác giá thì giá của chúng không được tính là có nguồn, để không gán chéo. Prompt yêu cầu mỗi câu một sản phẩm.
+- Số viết bằng chữ kèm đơn vị tiền ("hai trăm nghìn", "nửa triệu"), có dấu, không dấu hay lẫn lộn, luôn bị chặn. Prompt yêu cầu viết bằng chữ số.
 - LLM không tự cộng, nhân hay trừ tiền. Khách hỏi tổng thì bot mời xem giỏ hàng.
 - Câu vi phạm bị bỏ. Nếu không còn câu nào, bot trả lời mẫu: mời xem giá trên thẻ sản phẩm. Eval đo cả tỉ lệ câu bị bỏ nhầm.
 
@@ -161,7 +162,7 @@ Hiện ảnh, tên, `BasePrice`, một ô chọn gộp "màu, size" chỉ liệt
 
 Laravel tạo cho mỗi lượt chat bằng `Crypt::encryptString` với nội dung `{customer_id|null, exp: +60 giây}`. FastAPI chỉ chuyển tiếp trong header `X-Chat-Context`, không đọc và không tạo được. Laravel giải mã, kiểm tra hạn, rồi đọc lại khách từ DB để chặn tài khoản vừa bị khóa.
 
-Token chỉ đi giữa hai server, trình duyệt không bao giờ nhận được. Vì vậy muốn dùng lại token phải chiếm được FastAPI trước, và khi đó chỉ đọc được đơn của khách đang chat trong tối đa 60 giây. Không gắn thêm `session_id` hay bộ đếm lượt: phải lưu trạng thái ở server mà gần như không giảm thêm rủi ro. `check_voucher` tìm giỏ theo `customer_id`.
+Token chỉ đi giữa hai server, trình duyệt không bao giờ nhận được. Vì vậy muốn dùng lại token phải chiếm được FastAPI trước, và khi đó chỉ đọc được đơn của khách đang chat trong tối đa 60 giây. Không gắn thêm `session_id` hay bộ đếm lượt: phải lưu trạng thái ở server mà gần như không giảm thêm rủi ro. `check_voucher` tìm giỏ theo `customer_id`. **Giới hạn đã chấp nhận:** khách đăng xuất giữa lúc bot đang trả lời thì lượt đó vẫn chạy nốt với danh tính cũ, tối đa 60 giây.
 
 Kết quả: LLM bị lừa, hoặc kẻ tấn công có Bearer secret, vẫn không tự chọn được `customer_id` nếu không có `APP_KEY`.
 
@@ -171,11 +172,11 @@ Kết quả: LLM bị lừa, hoặc kẻ tấn công có Bearer secret, vẫn kh
 |---|---|
 | IDOR đơn hàng | Danh tính lấy từ token, truy vấn luôn có `where CustomerID` |
 | Prompt injection từ khách | Tool chỉ đọc và chỉ trong phạm vi quyền của khách, nên injection thành công cũng không lấy được dữ liệu người khác |
-| Injection gián tiếp qua review, tên hoặc mô tả sản phẩm | Kết quả tool được bọc là dữ liệu. Sau khi đọc review hoặc kết quả tìm sản phẩm, lượt đó **không được gọi tool cần đăng nhập** (đơn hàng, voucher). Các tool LLM gọi song song trong cùng một lần trả lời vẫn chạy, vì được quyết định trước khi đọc dữ liệu đó |
+| Injection gián tiếp qua review, tên hoặc mô tả sản phẩm | Kết quả tool được bọc là dữ liệu. Sau khi đọc review hoặc kết quả tìm sản phẩm, lượt đó **không được gọi tool cần đăng nhập** (đơn hàng, voucher). Các tool LLM gọi song song trong cùng một lần trả lời vẫn chạy, vì được quyết định trước khi đọc dữ liệu đó. Sau đó LLM thấy cả đơn lẫn dữ liệu không tin cậy, nhưng không có đường đưa ra ngoài: không gọi thêm được tool riêng tư, câu có link bị bỏ, lời chỉ hiện cho chính khách |
 | XSS từ lời của LLM | Hiện bằng `textContent`. Link chỉ do Laravel dựng |
 | Gọi thẳng FastAPI | Service riêng tư trên Vercel, vẫn bắt buộc Bearer secret |
 | Gọi thẳng `/api/internal/ai/*` | Bearer secret, context token, rate limit. Coi như nằm trên Internet công khai |
-| Đốt hết quota miễn phí | 10 tin/phút và 50 tin/ngày theo khách hoặc IP, cộng trần toàn hệ thống `AI_DAILY_LIMIT` |
+| Đốt hết quota miễn phí | 10 tin/phút và 50 tin/ngày theo khách hoặc IP, 100 tin/ngày theo IP tính cả khi đã đăng nhập, cộng trần toàn hệ thống `AI_DAILY_LIMIT` |
 | Lộ PII cho Google | Che số điện thoại và email trong tin nhắn trước khi gửi. Widget ghi rõ không nhập thông tin cá nhân |
 | Lộ qua log | Log mã lượt, tool, độ trễ, số token. Không log nội dung chat, token, secret |
 
@@ -275,7 +276,7 @@ Tự train LLM trò chuyện từ đầu cần nhiều GPU và dữ liệu hơn 
 2. Service binding riêng tư có dùng được với container không.
 3. Giới hạn 250 MB của Functions có áp dụng cho container không.
 4. Thời gian khởi động nguội của container kèm model 118 MB.
-5. Kết nối TLS bắt buộc (`MYSQL_ATTR_SSL_CA`, `config/database.php` đã đọc sẵn biến này), migration, khóa ngoại, `CHECK` và collation có chạy đúng trên TiDB không.
+5. Kết nối TLS bắt buộc (`MYSQL_ATTR_SSL_CA`, `config/database.php` đã đọc sẵn biến này), migration, khóa ngoại, `CHECK` và collation có chạy đúng trên TiDB không. Seeder có `ALTER TABLE ... AUTO_INCREMENT = 1` trên mọi bảng, kể cả bảng không có cột tự tăng.
 6. Điều khoản Vercel Hobby với website shop demo.
 
 Model được đóng gói sẵn trong image lúc build, không tải từ mạng khi chạy.

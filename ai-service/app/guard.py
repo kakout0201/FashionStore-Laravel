@@ -3,6 +3,8 @@
 import re
 import unicodedata
 
+from .search import plain
+
 PRODUCT = re.compile(r"\[\[P:(\d+)\]\]")
 SENTENCE_END = re.compile(r"(?<=[.!?…])\s+|\n+")
 LINK = re.compile(r"https?://|www\.", re.I)
@@ -13,7 +15,7 @@ PHONE = re.compile(r"(?<!\d)(?:\+?84|0)(?:[ .-]?\d){9}(?!\d)")
 UNITS = {
     **dict.fromkeys(["đ", "₫", "đồng", "dong", "vnd", "vnđ"], 1),
     **dict.fromkeys(["k", "nghìn", "nghin", "ngàn", "ngan", "cành"], 1_000),
-    "xị": 100_000,
+    **dict.fromkeys(["xị", "lít"], 100_000),
     **dict.fromkeys(["tr", "triệu", "trieu", "củ"], 1_000_000),
 }
 _UNIT = "|".join(sorted(UNITS, key=len, reverse=True))
@@ -28,8 +30,19 @@ MONEY = re.compile(
 # Số lớn không ghi đơn vị vẫn coi là tiền: 199.000 hoặc 199000.
 BARE = re.compile(r"(?<![\w#.,])(?:\d{1,3}(?:[.,]\d{3})+|\d{5,})(?:[.,]\d{1,2})?(?![\w])")
 FOREIGN = re.compile(r"\$\s*\d|\d\s*(?:\$|usd\b|đô\b|eur\b|€)", re.I)
-_WORD = r"(?:một|mốt|hai|ba|bốn|tư|năm|lăm|sáu|bảy|bẩy|tám|chín|mười|mươi|chục|trăm|nửa|rưỡi|linh|lẻ|vài|mấy)"
-SPELLED = re.compile(rf"(?<!\w){_WORD}(?:\s+(?:{_WORD}|nghìn|ngàn|triệu))*\s+(?:nghìn|ngàn|triệu|đồng|xị|củ|cành)(?!\w)", re.I)
+
+
+def _spelled(words: str) -> str:
+    """Mỗi từ khớp cả khi viết có dấu lẫn không dấu. Không bỏ dấu câu cần kiểm tra, vì "hai dòng sản phẩm" sẽ thành "hai dong"."""
+    return f"(?:{words}|{plain(words)})"
+
+
+_WORD = _spelled("một|mốt|hai|ba|bốn|tư|năm|lăm|sáu|bảy|bẩy|tám|chín|mười|mươi|chục|trăm|nửa|rưỡi|linh|lẻ|vài|mấy")
+SPELLED = re.compile(
+    r"(?<!\w)(?!(?:nam|may|vai)\s+đồng)"  # "áo nam đồng giá", "may đồng phục" không phải tiền
+    rf"{_WORD}(?:\s+(?:{_WORD}|{_spelled('nghìn|ngàn|triệu')}))*\s+{_spelled('nghìn|ngàn|triệu|đồng|xị|lít|củ|cành')}(?!\w)",
+    re.I,
+)
 
 
 def mask_pii(text: str) -> str:
@@ -138,7 +151,9 @@ class Guard:
         prose = normalize(PRODUCT.sub(" ", sentence))
         if "[[" in prose or LINK.search(prose) or FOREIGN.search(prose) or SPELLED.search(prose):
             return None
-        if amounts(prose) - self.allowed - {self.products[i]["price"] for i in ids}:
+        prices = {self.products[i]["price"] for i in ids}
+        # Câu nhắc nhiều sản phẩm khác giá thì không biết số nào của món nào, nên không giá nào được tính là có nguồn.
+        if amounts(prose) - self.allowed - (prices if len(prices) == 1 else set()):
             return None
 
         self.mentioned += [i for i in ids if i not in self.mentioned]

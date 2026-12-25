@@ -7,6 +7,7 @@
     const csrf = document.querySelector('meta[name="csrf-token"]').content;
     const KEY = 'chat:' + panel.dataset.owner;
     const WELCOME = 'Chào bạn! Mình có thể tìm sản phẩm, xem đánh giá, kiểm tra mã giảm giá và tra đơn hàng của bạn.';
+    const EXPIRED = 'Phiên đã hết hạn. Vui lòng tải lại trang.';
     const DOWN = 'Trợ lý đang tạm nghỉ. Bạn vẫn có thể xem và mua hàng như bình thường.';
     let turns = [], request = null;
 
@@ -35,20 +36,21 @@
         log.scrollTop = log.scrollHeight;
     }
 
-    async function cards(ids) {
+    async function cards(ids, scroll = true) {
         const box = document.createElement('div');
         const answer = log.lastElementChild;
         log.append(box);
         const res = await fetch(panel.dataset.productsUrl + '?ids=' + ids.join(','));
         if (res.ok) box.innerHTML = await res.text(); // HTML do Blade dựng từ DB
         // Giữ câu trả lời trong tầm nhìn thay vì cuộn hết xuống cuối thẻ.
-        log.scrollTop = answer.offsetTop - log.offsetTop - 16;
+        if (scroll) log.scrollTop = answer.offsetTop - log.offsetTop - 16;
     }
 
     function render() {
         log.replaceChildren();
         bubble('assistant', WELCOME);
-        turns.forEach((t) => { bubble(t.role, t.text); if (t.ids) cards(t.ids); });
+        // Chỉ lượt cuối được cuộn, để thẻ của lượt cũ tải xong muộn không kéo khung về giữa lịch sử.
+        turns.forEach((t, i) => { bubble(t.role, t.text); if (t.ids) cards(t.ids, i === turns.length - 1); });
     }
 
     function open(show) {
@@ -83,7 +85,7 @@
             });
             if (!res.ok) {
                 const data = await res.json().catch(() => ({}));
-                on.error({ text: res.status === 419 ? 'Phiên đã hết hạn. Vui lòng tải lại trang.' : (res.status === 429 && data.message) || DOWN });
+                on.error({ text: res.status === 419 ? EXPIRED : (res.status === 429 && data.message) || DOWN });
                 return;
             }
             const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -108,7 +110,15 @@
 
     toggle.addEventListener('click', () => open(panel.hidden));
     $('chatClose').addEventListener('click', () => open(false));
-    panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') open(false); });
+    panel.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') open(false);
+        // Trên điện thoại khung phủ kín trang, giữ Tab ở trong khung.
+        if (e.key === 'Tab' && matchMedia('(max-width: 480px)').matches) {
+            const items = [...panel.querySelectorAll('a[href], button:not(:disabled), select, input:not([type=hidden])')];
+            const from = e.shiftKey ? items[0] : items.at(-1);
+            if (document.activeElement === from) { e.preventDefault(); (e.shiftKey ? items.at(-1) : items[0]).focus(); }
+        }
+    });
     $('chatClear').addEventListener('click', () => { if (request) request.abort(); turns = []; save(); render(); input.focus(); });
 
     form.addEventListener('submit', async (e) => {
@@ -133,7 +143,7 @@
         try {
             const res = await fetch(panel.dataset.cartUrl, { method: 'POST', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf }, body: data });
             const body = await res.json();
-            status.textContent = body.message;
+            status.textContent = res.status === 419 ? EXPIRED : body.message;
             if (res.ok) updateBadge(body.cartCount);
         } catch (err) {
             status.textContent = 'Chưa thêm được vào giỏ. Vui lòng thử lại.';

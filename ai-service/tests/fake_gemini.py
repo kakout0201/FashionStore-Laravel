@@ -28,7 +28,10 @@ def decide(contents: list[dict]) -> list[dict]:
 
 @app.post("/v1beta/models/{model}")
 async def generate(request: Request) -> StreamingResponse:
-    parts = decide((await request.json())["contents"])
+    contents = (await request.json())["contents"]
+    if "chậm" in contents[-1]["parts"][0].get("text", ""):
+        await asyncio.sleep(25)
+    parts = decide(contents)
 
     async def events():
         for part in parts:

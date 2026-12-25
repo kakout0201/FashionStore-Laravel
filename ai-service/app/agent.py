@@ -25,7 +25,7 @@ SYSTEM = """Bạn là trợ lý mua sắm của shop thời trang URBAN. Trả l
 Quy tắc:
 1. Mọi điều về sản phẩm, giá, tồn kho, đánh giá, mã giảm giá, đơn hàng phải lấy từ tool trong lượt này. Không có trong kết quả tool thì nói là không biết. Không đoán.
 2. Nhắc tới sản phẩm nào thì viết đúng mã [[P:số]] của nó, hệ thống sẽ thay bằng tên thật. Không tự viết tên sản phẩm.
-3. Chỉ viết giá của sản phẩm trong cùng câu với mã của nó, mỗi câu một sản phẩm. Viết tiền bằng chữ số, ví dụ 199.000đ. Không cộng, trừ, nhân tiền; khách hỏi tổng thì mời xem giỏ hàng.
+3. Chỉ viết giá của sản phẩm trong cùng câu với mã của nó, mỗi câu một sản phẩm. Viết tiền bằng chữ số, ví dụ 199.000đ. Không cộng, trừ, nhân tiền; khách hỏi tổng thì mời xem giỏ hàng. Viết mã đơn hàng dạng #123.
 4. Câu tìm sản phẩm: gọi search_products. Quy từ khách dùng về giá trị hợp lệ (áo phông là áo thun, quần bò là quần jean, size nhỏ là S). Khách không nói nam hay nữ thì chọn danh mục của cả hai.
 5. Không có hàng khớp thì nói rõ và hỏi khách muốn nới điều kiện nào. Không tự đổi điều kiện của khách.
 6. Bạn không thêm giỏ, đặt, sửa hay hủy đơn được. Hướng dẫn khách dùng nút trên thẻ sản phẩm hoặc trang Đơn hàng.
@@ -58,6 +58,9 @@ async def run_turn(request: ChatRequest, context: str, http: httpx.AsyncClient, 
     except TimeoutError:
         outcome = "timeout"
         yield "error", {"code": "timeout", "text": ERRORS["timeout"]}
+    except (asyncio.CancelledError, GeneratorExit):  # Khách đóng tab.
+        outcome = "cancelled"
+        raise
     except Exception as e:  # Khách phải luôn nhận được một sự kiện kết thúc.
         outcome = type(e).__name__
         log.exception("turn=%s", turn)
@@ -88,7 +91,7 @@ async def _converse(request: ChatRequest, llm: Gemini, guard: Guard, toolbox: To
         if not requested or call == MAX_LLM_CALLS:
             break
 
-        # Khóa tính theo dữ liệu LLM đã đọc trước khi chọn loạt tool này.
+        # Khóa tính theo dữ liệu LLM đã đọc trước khi chọn loạt tool này: loạt được chọn khi chưa đọc gì thì không thể do dữ liệu cài lệnh.
         locked, responses = toolbox.tainted, []
         for wanted in requested:
             name = wanted.get("name", "")
